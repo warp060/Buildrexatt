@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { User, CompanySettings, NotificationItem, UserRole } from '../types';
 import { api } from '../api';
 import { useToast } from './ToastContext';
+import { clearCachedTodayAttendance } from '../utils/attendanceCache';
 
 interface AuthContextType {
   user: User | null;
@@ -97,6 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [user, fetchNotifications]);
 
   const login = async (email: string, pass: string) => {
+    clearCachedTodayAttendance();
     const res = await api.login(email, pass);
     if (res.success && res.user) {
       if (res.token) {
@@ -115,6 +117,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {
       // ignore
     } finally {
+      clearCachedTodayAttendance();
       localStorage.removeItem('buildrex_jwt');
       setUser(null);
       setNotifications([]);

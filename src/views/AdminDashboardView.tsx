@@ -3,7 +3,7 @@ import { api } from '../api';
 import { DashboardStats, AttendanceRecord, User } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { TeamCredentialsModal } from '../components/TeamCredentialsModal';
-import { formatClockTime, formatLiveTimer, getElapsedSeconds } from '../utils/time';
+import { formatClockTime, formatLiveTimer, formatCalendarDayShort, getElapsedSeconds } from '../utils/time';
 import {
   Users,
   CheckCircle2,
@@ -282,7 +282,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onNaviga
             <div className="pt-6 pb-2">
               <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-44">
                 {trendDays.map((day) => {
-                  const dayLabel = new Date(day.date).toLocaleDateString('en-US', { weekday: 'short' });
+                  const dayLabel = formatCalendarDayShort(day.date);
                   const total = day.present || 0;
                   const late = day.late || 0;
                   const onTime = Math.max(0, total - late);

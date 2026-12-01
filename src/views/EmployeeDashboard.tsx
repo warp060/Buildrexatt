@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import {
+  ATTENDANCE_UPDATED_EVENT,
   getCachedTodayAttendance,
   setCachedTodayAttendance,
   TodayAttendanceState,
@@ -8,7 +9,7 @@ import {
 import { api } from '../api';
 import { AttendanceRecord, WorkUpdate, LeaveRequest } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
-import { formatClockTime, getElapsedSeconds } from '../utils/time';
+import { formatClockTime, formatTimeHHMM, getElapsedSeconds } from '../utils/time';
 import {
   Clock,
   FileCheck2,
@@ -27,7 +28,7 @@ interface EmployeeDashboardProps {
 }
 
 export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigateTab }) => {
-  const { user } = useAuth();
+  const { user, companySettings } = useAuth();
 
   const [todayWorkUpdate, setTodayWorkUpdate] = useState<{
     record: WorkUpdate | null;
@@ -41,15 +42,15 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
   const [recentAttendance, setRecentAttendance] = useState<AttendanceRecord[]>([]);
   const [recentUpdates, setRecentUpdates] = useState<WorkUpdate[]>([]);
   const [leaveRequests, setLeaveRequests] = useState<LeaveRequest[]>([]);
-  const [weekSummary, setWeekSummary] = useState({ total_hours: 0, days_logged: 0 });
+  const [weekSummary, setWeekSummary] = useState({ total_hours: 0, days_logged: 0, late_count: 0 });
 
   // Fetch all dashboard data
   const loadDashboardData = useCallback(async () => {
     try {
       const [todayWuRes, historyRes, wuRes, leaveRes, todayAttRes] = await Promise.all([
         api.getTodayWorkUpdate(),
-        api.getAttendanceHistory({ limit: 5 }),
-        api.getMyWorkUpdates({ limit: 4 }),
+        api.getAttendanceHistory({ limit: 50 }),
+        api.getMyWorkUpdates({ limit: 20 }),
         api.getMyLeaveRequests(),
         api.getTodayAttendance().catch(() => null),
       ]);
@@ -67,19 +68,20 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
           status_summary: todayAttRes.status_summary,
         };
         setTodayAttendance(nextAttState);
-        setCachedTodayAttendance(user?.id, nextAttState);
+        setCachedTodayAttendance(user?.id, nextAttState, false);
       }
 
       if (historyRes.success) {
-        setRecentAttendance(historyRes.records);
+        setRecentAttendance(historyRes.records.slice(0, 5));
         setWeekSummary({
           total_hours: historyRes.summary.total_hours_worked,
           days_logged: historyRes.summary.total_days_logged,
+          late_count: historyRes.summary.late_arrivals_count,
         });
       }
 
       if (wuRes.success) {
-        setRecentUpdates(wuRes.records);
+        setRecentUpdates(wuRes.records.slice(0, 4));
       }
 
       if (leaveRes.success) {
@@ -88,7 +90,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
     } catch (err) {
       console.error('Failed to load employee dashboard data', err);
     }
-  }, []);
+  }, [user?.id]);
 
   useEffect(() => {
     loadDashboardData();
@@ -96,12 +98,33 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
       loadDashboardData();
     }, 8000);
     const handleFocus = () => loadDashboardData();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') loadDashboardData();
+    };
+    const handleAttendanceUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent).detail;
+      if (detail?.userId === user?.id && detail?.state) {
+        setTodayAttendance(detail.state);
+      }
+    };
     window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener(ATTENDANCE_UPDATED_EVENT, handleAttendanceUpdated);
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener(ATTENDANCE_UPDATED_EVENT, handleAttendanceUpdated);
     };
-  }, [loadDashboardData]);
+  }, [loadDashboardData, user?.id]);
+
+  const approvedLeaveDays = leaveRequests
+    .filter((l) => l.status === 'approved' && (l.leave_type === 'casual' || l.leave_type === 'sick' || l.leave_type === 'paid'))
+    .reduce((acc, l) => acc + (Number(l.days_count) || 0), 0);
+  const remainingLeaveDays = Math.max(0, 20 - approvedLeaveDays);
+  const punctualityPercent = weekSummary.days_logged > 0
+    ? Math.max(0, Math.round(((weekSummary.days_logged - weekSummary.late_count) / weekSummary.days_logged) * 100))
+    : 100;
 
   const todayFormatted = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
@@ -221,13 +244,13 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
             </div>
           </div>
           <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 mt-2">
-            12 <span className="text-xs font-semibold text-slate-400">days</span>
+            {remainingLeaveDays} <span className="text-xs font-semibold text-slate-400">days</span>
           </p>
           <div className="mt-2 text-[11px] text-slate-500 flex items-center gap-1">
             <span className="font-semibold text-teal-600 bg-teal-50 px-1.5 py-0.2 rounded">
-              Allocated
+              {approvedLeaveDays} used
             </span>
-            <span>Casual &amp; Sick PTO</span>
+            <span>of 20 annual PTO</span>
           </div>
         </div>
 
@@ -263,11 +286,15 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
             </div>
           </div>
           <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums text-slate-900 mt-2">
-            96%
+            {weekSummary.days_logged > 0 ? `${punctualityPercent}%` : '--'}
           </p>
           <div className="mt-2 text-[11px] text-emerald-600 flex items-center gap-1 font-semibold">
             <TrendingUp className="w-3.5 h-3.5" />
-            <span>Top tier punctuality</span>
+            <span>
+              {weekSummary.days_logged > 0
+                ? `${weekSummary.days_logged - weekSummary.late_count}/${weekSummary.days_logged} on-time`
+                : 'No attendance yet'}
+            </span>
           </div>
         </div>
       </div>
@@ -391,7 +418,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
               </button>
 
               <button
-                onClick={() => onNavigateTab('leave')}
+                onClick={() => onNavigateTab('leave-requests')}
                 className="w-full p-3 rounded-xl border border-slate-200/90 hover:border-teal-300 hover:bg-teal-50/40 transition-all flex items-center justify-between group cursor-pointer text-left"
               >
                 <div className="flex items-center gap-3">
@@ -431,9 +458,9 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
           <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
             <span className="flex items-center gap-1.5">
               <Clock4 className="w-3.5 h-3.5 text-slate-400" />
-              Shift: 09:00 AM – 06:00 PM
+              Shift: {formatTimeHHMM(companySettings?.work_start_time || '09:00')} – {formatTimeHHMM(companySettings?.work_end_time || '18:00')}
             </span>
-            <span className="text-emerald-700 font-semibold font-mono">15m grace</span>
+            <span className="text-emerald-700 font-semibold font-mono">{companySettings?.grace_period_minutes ?? 15}m grace</span>
           </div>
         </div>
       </div>

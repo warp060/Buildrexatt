@@ -135,10 +135,13 @@ export function isTiDBConnected(): boolean {
   return isTiDBActive;
 }
 
+let tempWriteCounter = 0;
+
 export function saveDbLocalOnly(data: DatabaseSchema): void {
   dbInstance = data;
   try {
-    const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
+    tempWriteCounter = (tempWriteCounter + 1) % 100000;
+    const tempFile = `${DB_FILE}.tmp.${Date.now()}.${tempWriteCounter}`;
     fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), 'utf-8');
     fs.renameSync(tempFile, DB_FILE);
   } catch (err: any) {
@@ -155,6 +158,7 @@ export function saveDbLocalOnly(data: DatabaseSchema): void {
 
 let isSyncingToTiDB = false;
 let pendingSyncData: DatabaseSchema | null = null;
+let syncDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 async function runSerializedTiDBSync(data: DatabaseSchema): Promise<void> {
   if (isSyncingToTiDB) {
@@ -180,11 +184,16 @@ export async function saveDb(data: DatabaseSchema): Promise<void> {
   saveDbLocalOnly(data);
 
   if (isTiDBActive) {
-    // Non-blocking serialized background sync to TiDB Cloud.
-    // Keeps local updates instant (<1ms) while syncing cleanly in background without HTTP delays or connection resets.
-    runSerializedTiDBSync(data).catch((err) => {
-      console.warn('[TiDB] Background saveDb sync error:', err?.message || err);
-    });
+    // Coalesce burst writes within the same request tick into one serialized TiDB sync.
+    if (syncDebounceTimer) {
+      clearTimeout(syncDebounceTimer);
+    }
+    syncDebounceTimer = setTimeout(() => {
+      syncDebounceTimer = null;
+      runSerializedTiDBSync(data).catch((err) => {
+        console.warn('[TiDB] Background saveDb sync error:', err?.message || err);
+      });
+    }, 200);
   }
 }
 
@@ -208,8 +217,13 @@ export async function initDatabase(): Promise<{ engine: 'tidb' | 'json'; message
     if (ok) {
       isTiDBActive = true;
       const tidbData = await loadAllFromTiDB();
-      const hasRealSheetUsers = tidbData && tidbData.users.some((u) => u.email === 'ehsaanehsaan61@gmail.com');
-      if (tidbData && tidbData.users && tidbData.users.length > 0) {
+      if (!tidbData) {
+        console.warn('[Database] ⚠️ Could not load data from TiDB Cloud. Falling back to local JSON store without overwriting data.');
+        isTiDBActive = false;
+        return { engine: 'json', message: 'TiDB query failed. Operating in local JSON storage mode.' };
+      }
+
+      if (tidbData.users && tidbData.users.length > 0) {
         // Strip out any legacy auto-generated fake work updates
         tidbData.work_updates = (tidbData.work_updates || []).filter((w) => !w.id.startsWith('wu-user-'));
         
@@ -256,6 +270,14 @@ export async function initDatabase(): Promise<{ engine: 'tidb' | 'json'; message
         console.log(`[Database] ☁️ Loaded ${dbInstance.users.length} users, ${dbInstance.attendance.length} attendance rows, and ${dbInstance.work_updates.length} real work updates.`);
         return { engine: 'tidb', message: 'Connected to TiDB Cloud and loaded active dataset.' };
       } else {
+        const localDb = getDb();
+        if (localDb.users && localDb.users.length > 0) {
+          console.log('[Database] ☁️ TiDB tables empty. Syncing existing local dataset to TiDB Cloud...');
+          dbInstance = localDb;
+          await syncAllToTiDB(dbInstance);
+          console.log('[Database] ✅ TiDB Cloud synced from local dataset.');
+          return { engine: 'tidb', message: 'Connected to TiDB Cloud and synced local dataset.' };
+        }
         console.log('[Database] ☁️ TiDB tables empty. Initializing initial seed dataset...');
         dbInstance = generateInitialSeed();
         saveDbLocalOnly(dbInstance);
@@ -468,22 +490,57 @@ export function calculateAttendanceStatus(
   checkInDate: Date,
   settings: CompanySettings
 ): { status: AttendanceRecord['status']; isLate: boolean } {
-  // Parse work_start_time HH:MM
-  const [startH, startM] = settings.work_start_time.split(':').map(Number);
-  const graceMinutes = settings.grace_period_minutes || 15;
+  const tz = settings.timezone || 'Asia/Kolkata';
+  const [startH, startM] = String(settings.work_start_time || '09:00').split(':').map(Number);
+  const graceMinutes = Number(settings.grace_period_minutes ?? 15);
+  const thresholdMinutes = (Number.isFinite(startH) ? startH : 9) * 60 + (Number.isFinite(startM) ? startM : 0) + graceMinutes;
 
-  const scheduledStart = new Date(checkInDate);
-  scheduledStart.setHours(startH, startM, 0, 0);
+  try {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    }).formatToParts(checkInDate);
 
-  const graceThreshold = new Date(scheduledStart.getTime() + graceMinutes * 60 * 1000);
-
-  const isLate = checkInDate > graceThreshold;
-  return {
-    status: isLate ? 'late' : 'present',
-    isLate,
-  };
+    const h = Number(parts.find((p) => p.type === 'hour')?.value ?? checkInDate.getHours());
+    const m = Number(parts.find((p) => p.type === 'minute')?.value ?? checkInDate.getMinutes());
+    const s = Number(parts.find((p) => p.type === 'second')?.value ?? checkInDate.getSeconds());
+    const currentSeconds = ((h === 24 ? 0 : h) * 3600) + (m * 60) + s;
+    const isLate = currentSeconds > thresholdMinutes * 60;
+    return {
+      status: isLate ? 'late' : 'present',
+      isLate,
+    };
+  } catch {
+    const scheduledStart = new Date(checkInDate);
+    scheduledStart.setHours(startH || 9, startM || 0, 0, 0);
+    const graceThreshold = new Date(scheduledStart.getTime() + graceMinutes * 60 * 1000);
+    const isLate = checkInDate > graceThreshold;
+    return {
+      status: isLate ? 'late' : 'present',
+      isLate,
+    };
+  }
 }
 
 export function getTodayStr(): string {
   return getTodayDateString();
+}
+
+export function getISTDateString(date: Date): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  } catch {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
 }

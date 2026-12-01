@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 
 import { useToast } from '../context/ToastContext';
-import { formatClockTime, formatDateTime } from '../utils/time';
+import { formatClockTime, formatDateTime, getTodayISTDate } from '../utils/time';
 
 export const AdminWorkUpdatesView: React.FC = () => {
   const { showToast } = useToast();
@@ -59,7 +59,7 @@ export const AdminWorkUpdatesView: React.FC = () => {
   const [isDigestModalOpen, setIsDigestModalOpen] = useState(false);
   const [isGeneratingDigest, setIsGeneratingDigest] = useState(false);
   const [executiveDigest, setExecutiveDigest] = useState<ExecutiveDigestResult | null>(null);
-  const [digestDate, setDigestDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [digestDate, setDigestDate] = useState<string>(() => getTodayISTDate());
   const [isCopiedDigest, setIsCopiedDigest] = useState(false);
   const [aiStatus, setAiStatus] = useState<AiStatus | null>(null);
 
@@ -144,7 +144,7 @@ export const AdminWorkUpdatesView: React.FC = () => {
   };
 
   const handleGenerateDigest = async (dateToUse?: string) => {
-    const target = dateToUse || digestDate || new Date().toISOString().split('T')[0];
+    const target = dateToUse || digestDate || getTodayISTDate();
     setIsGeneratingDigest(true);
     try {
       const res = await api.getExecutiveDigest(target);

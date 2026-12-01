@@ -6,6 +6,7 @@ import {
   saveDb,
   deleteUserAndPersist,
   getTodayStr,
+  getISTDateString,
   enrichUser,
   enrichAttendance,
   enrichWorkUpdate,
@@ -41,11 +42,22 @@ router.get(['/dashboard-stats', '/dashboard/stats'], authenticate, requireRole('
   const currentlyWorking = todayRecords.filter((a) => !a.check_out).length;
   const incompleteToday = todayRecords.filter((a) => a.status === 'incomplete').length;
 
-  // Active on leave today
-  const activeLeaves = db.leave_requests.filter(
-    (l) => l.status === 'approved' && today >= l.start_date && today <= l.end_date
+  // Active on leave today (unique non-admin active users on approved leave who are not checked in today)
+  const todayUserIdsSet = new Set(todayRecords.map((a) => a.user_id));
+  const nonAdminActiveIds = new Set(totalUsers.filter((u) => u.role !== 'admin').map((u) => u.id));
+  const onLeaveUserIds = new Set(
+    db.leave_requests
+      .filter(
+        (l) =>
+          l.status === 'approved' &&
+          today >= l.start_date &&
+          today <= l.end_date &&
+          nonAdminActiveIds.has(l.user_id) &&
+          !todayUserIdsSet.has(l.user_id)
+      )
+      .map((l) => l.user_id)
   );
-  const onLeaveToday = activeLeaves.length;
+  const onLeaveToday = onLeaveUserIds.size;
 
   // Absent = active users (excluding admin) who have not checked in and are not on leave
   const nonAdminActiveCount = employees.length + interns.length;
@@ -81,13 +93,12 @@ router.get(['/dashboard-stats', '/dashboard/stats'], authenticate, requireRole('
     };
   });
 
-  // 7-day attendance trend
+  // 7-day attendance trend (using Asia/Kolkata dates)
   const trendDays: { date: string; present: number; late: number; rate: number }[] = [];
   const curr = new Date();
   for (let i = 6; i >= 0; i--) {
-    const d = new Date(curr);
-    d.setDate(d.getDate() - i);
-    const dateStr = d.toISOString().split('T')[0];
+    const d = new Date(curr.getTime() - i * 24 * 60 * 60 * 1000);
+    const dateStr = getISTDateString(d);
     const dayRecords = db.attendance.filter((a) => a.work_date === dateStr);
     const dayPresent = dayRecords.length;
     const dayLate = dayRecords.filter((a) => a.status === 'late').length;

@@ -4,6 +4,7 @@ import { LeaveRequest } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { Modal } from '../components/Modal';
 import { useToast } from '../context/ToastContext';
+import { getTodayISTDate } from '../utils/time';
 import { Calendar, Plus, CheckCircle2, AlertCircle, Clock, ShieldCheck, Info } from 'lucide-react';
 
 export const LeaveRequestsView: React.FC = () => {
@@ -20,7 +21,18 @@ export const LeaveRequestsView: React.FC = () => {
   const [modalFeedback, setModalFeedback] = useState<{ success?: boolean; message?: string }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const todayIsoDate = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayIsoDate = useMemo(() => getTodayISTDate(), []);
+
+  const casualUsed = useMemo(
+    () => requests.filter((r) => r.status === 'approved' && r.leave_type === 'casual').reduce((acc, c) => acc + (c.days_count || 0), 0),
+    [requests]
+  );
+  const sickUsed = useMemo(
+    () => requests.filter((r) => r.status === 'approved' && r.leave_type === 'sick').reduce((acc, c) => acc + (c.days_count || 0), 0),
+    [requests]
+  );
+  const casualLeft = Math.max(0, 12 - casualUsed);
+  const sickLeft = Math.max(0, 8 - sickUsed);
 
   const fetchLeaves = useCallback(async () => {
     setIsLoading(true);
@@ -127,17 +139,17 @@ export const LeaveRequestsView: React.FC = () => {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
           <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Casual Leave</p>
           <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
-            8 <span className="text-xs font-normal text-slate-400">/ 12 left</span>
+            {casualLeft} <span className="text-xs font-normal text-slate-400">/ 12 left</span>
           </p>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Annual quota</span>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">Annual quota ({casualUsed} used)</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">
           <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Sick / Medical</p>
           <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-1">
-            6 <span className="text-xs font-normal text-slate-400">/ 8 left</span>
+            {sickLeft} <span className="text-xs font-normal text-slate-400">/ 8 left</span>
           </p>
-          <span className="text-[11px] text-slate-500 mt-0.5 block">Medical coverage</span>
+          <span className="text-[11px] text-slate-500 mt-0.5 block">Medical coverage ({sickUsed} used)</span>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-2xs">

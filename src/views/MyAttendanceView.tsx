@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { api } from '../api';
 import { AttendanceRecord } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { Modal } from '../components/Modal';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
-import { formatClockTime, formatLiveTimer, getElapsedSeconds, parseAttendanceDate } from '../utils/time';
+import { formatClockTime, formatLiveTimer, getElapsedSeconds, getTodayISTDate, parseAttendanceDate } from '../utils/time';
 import {
+  ATTENDANCE_UPDATED_EVENT,
   getCachedTodayAttendance,
   setCachedTodayAttendance,
   TodayAttendanceState,
@@ -58,6 +59,8 @@ export const MyAttendanceView: React.FC = () => {
   });
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const actionInFlightRef = useRef(false);
+  const stateEpochRef = useRef(0);
 
   // Correction Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -69,7 +72,7 @@ export const MyAttendanceView: React.FC = () => {
   const [corrFeedback, setCorrFeedback] = useState<{ success?: boolean; message?: string }>({});
   const [isSubmittingCorr, setIsSubmittingCorr] = useState(false);
 
-  const todayIsoDate = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayIsoDate = useMemo(() => getTodayISTDate(), []);
 
   const projectedCorrectionMinutes = useMemo(() => {
     if (!corrCheckIn || !corrCheckOut) return 0;
@@ -79,19 +82,26 @@ export const MyAttendanceView: React.FC = () => {
   }, [corrCheckIn, corrCheckOut]);
 
   const loadTodayAttendance = useCallback(async () => {
+    const requestEpoch = stateEpochRef.current;
     try {
       const res = await api.getTodayAttendance();
+      // Ignore stale responses if an attendance mutation started while this GET was in flight
+      if (actionInFlightRef.current || requestEpoch !== stateEpochRef.current) {
+        return;
+      }
       if (res.success) {
         const nextState: TodayAttendanceState = {
           record: res.record,
           status_summary: res.status_summary,
         };
         setTodayAttendance(nextState);
-        setCachedTodayAttendance(user?.id, nextState);
+        setCachedTodayAttendance(user?.id, nextState, false);
         if (res.record && !res.record.check_out) {
           setElapsedSeconds(getElapsedSeconds(res.record.check_in));
         } else if (res.record && res.record.check_out) {
           setElapsedSeconds((res.record.total_minutes || 0) * 60);
+        } else {
+          setElapsedSeconds(0);
         }
       }
     } catch (err) {
@@ -133,19 +143,25 @@ export const MyAttendanceView: React.FC = () => {
       fetchAttendance();
     };
 
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        handleSync();
+      }
+    };
+
     window.addEventListener('focus', handleSync);
-    document.addEventListener('visibilitychange', handleSync);
+    document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
       clearInterval(interval);
       window.removeEventListener('focus', handleSync);
-      document.removeEventListener('visibilitychange', handleSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [fetchAttendance, loadTodayAttendance]);
 
   // Live timer tick when Checked In and active
   useEffect(() => {
-    let timer: NodeJS.Timeout | null = null;
+    let timer: ReturnType<typeof setInterval> | null = null;
     if (todayAttendance.record && !todayAttendance.record.check_out) {
       timer = setInterval(() => {
         setElapsedSeconds(getElapsedSeconds(todayAttendance.record!.check_in));
@@ -157,11 +173,14 @@ export const MyAttendanceView: React.FC = () => {
   }, [todayAttendance.record]);
 
   const handleCheckIn = async () => {
+    if (actionInFlightRef.current || isActionLoading) return;
+    actionInFlightRef.current = true;
+    stateEpochRef.current += 1;
     setIsActionLoading(true);
     setActionFeedback(null);
     const nowIso = new Date().toISOString();
 
-    // ⚡ Instant Optimistic Update: 0ms delay, no lazy-loading lag
+    // Instant Optimistic Update: 0ms delay, no lazy-loading lag
     const optimisticRecord: AttendanceRecord = {
       id: `att-temp-${Date.now()}`,
       user_id: user?.id || '',
@@ -188,8 +207,10 @@ export const MyAttendanceView: React.FC = () => {
           record: res.attendance,
           status_summary: 'Checked In',
         };
+        stateEpochRef.current += 1;
         setTodayAttendance(confirmedState);
         setCachedTodayAttendance(user?.id, confirmedState);
+        setElapsedSeconds(getElapsedSeconds(res.attendance.check_in));
       }
       setActionFeedback({ type: 'success', message: res.message });
       showToast(res.message, 'success');
@@ -197,19 +218,24 @@ export const MyAttendanceView: React.FC = () => {
     } catch (err: any) {
       setActionFeedback({ type: 'error', message: err.message });
       showToast(err.message, 'error');
+      actionInFlightRef.current = false;
       await loadTodayAttendance();
     } finally {
+      actionInFlightRef.current = false;
       setIsActionLoading(false);
     }
   };
 
   const handleCheckOut = async () => {
+    if (actionInFlightRef.current || isActionLoading) return;
+    actionInFlightRef.current = true;
+    stateEpochRef.current += 1;
     setIsActionLoading(true);
     setActionFeedback(null);
     const nowIso = new Date().toISOString();
     const optimisticMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
 
-    // ⚡ Instant Optimistic Update: 0ms delay, no lazy-loading lag
+    // Instant Optimistic Update: 0ms delay, no lazy-loading lag
     const optimisticState: TodayAttendanceState = {
       record: todayAttendance.record
         ? {
@@ -231,8 +257,10 @@ export const MyAttendanceView: React.FC = () => {
           record: res.attendance,
           status_summary: 'Checked Out',
         };
+        stateEpochRef.current += 1;
         setTodayAttendance(confirmedState);
         setCachedTodayAttendance(user?.id, confirmedState);
+        setElapsedSeconds((res.attendance.total_minutes || optimisticMinutes) * 60);
       }
       setActionFeedback({ type: 'success', message: res.message });
       showToast(res.message, 'success');
@@ -240,8 +268,10 @@ export const MyAttendanceView: React.FC = () => {
     } catch (err: any) {
       setActionFeedback({ type: 'error', message: err.message });
       showToast(err.message, 'error');
+      actionInFlightRef.current = false;
       await loadTodayAttendance();
     } finally {
+      actionInFlightRef.current = false;
       setIsActionLoading(false);
     }
   };
@@ -437,7 +467,8 @@ export const MyAttendanceView: React.FC = () => {
             {todayAttendance.status_summary === 'Not Started' ? (
               <button
                 onClick={handleCheckIn}
-                className="w-full md:w-auto md:min-w-[240px] flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-2xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:opacity-95 active:scale-[0.98] transition-all shadow-lg shadow-emerald-600/25 cursor-pointer"
+                disabled={isActionLoading}
+                className="w-full md:w-auto md:min-w-[240px] flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-2xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 hover:opacity-95 active:scale-[0.98] transition-all shadow-lg shadow-emerald-600/25 disabled:opacity-75 cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Present In — Start Your Day</span>
@@ -445,7 +476,8 @@ export const MyAttendanceView: React.FC = () => {
             ) : todayAttendance.status_summary === 'Checked In' ? (
               <button
                 onClick={handleCheckOut}
-                className="w-full md:w-auto md:min-w-[240px] flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-2xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-rose-600 via-rose-500 to-red-600 hover:opacity-95 active:scale-[0.98] transition-all shadow-lg shadow-rose-600/25 cursor-pointer"
+                disabled={isActionLoading}
+                className="w-full md:w-auto md:min-w-[240px] flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-2xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-rose-600 via-rose-500 to-red-600 hover:opacity-95 active:scale-[0.98] transition-all shadow-lg shadow-rose-600/25 disabled:opacity-75 cursor-pointer"
               >
                 <Square className="w-4 h-4 fill-current" />
                 <span>Present Out — Complete Your Day</span>

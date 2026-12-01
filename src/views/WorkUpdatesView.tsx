@@ -3,6 +3,7 @@ import { api } from '../api';
 import { WorkUpdate } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { useToast } from '../context/ToastContext';
+import { getTodayISTDate } from '../utils/time';
 import {
   FileCheck2,
   Save,
@@ -32,7 +33,7 @@ const PRESET_HOURS = [4, 6, 8, 9];
 
 export const WorkUpdatesView: React.FC = () => {
   const { showToast } = useToast();
-  const [workDate, setWorkDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [workDate, setWorkDate] = useState<string>(() => getTodayISTDate());
   const [projectDetails, setProjectDetails] = useState('');
   const [tasksCompleted, setTasksCompleted] = useState('');
   const [accomplishments, setAccomplishments] = useState('');
@@ -45,22 +46,40 @@ export const WorkUpdatesView: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ success?: boolean; message?: string }>({});
 
-  const fetchTodayRecord = async () => {
-    try {
-      const recordRes = await api.getTodayWorkUpdate();
+  const applyRecordToForm = (rec: WorkUpdate | null) => {
+    setExistingRecord(rec);
+    if (rec) {
+      setProjectDetails(rec.project_details);
+      setTasksCompleted(rec.tasks_completed);
+      setAccomplishments(rec.accomplishments || '');
+      setBlockers(rec.blockers || '');
+      setNextDayPlan(rec.next_day_plan || '');
+      setHoursSpent(rec.hours_spent || 8.0);
+      setShowAdvanced(Boolean(rec.blockers || rec.next_day_plan));
+    } else {
+      setProjectDetails('');
+      setTasksCompleted('');
+      setAccomplishments('');
+      setBlockers('');
+      setNextDayPlan('');
+      setHoursSpent(8.0);
+    }
+  };
 
-      if (recordRes.success && recordRes.record) {
-        setExistingRecord(recordRes.record);
-        setWorkDate(recordRes.record.work_date);
-        setProjectDetails(recordRes.record.project_details);
-        setTasksCompleted(recordRes.record.tasks_completed);
-        setAccomplishments(recordRes.record.accomplishments || '');
-        setBlockers(recordRes.record.blockers || '');
-        setNextDayPlan(recordRes.record.next_day_plan || '');
-        setHoursSpent(recordRes.record.hours_spent || 8.0);
-        if (recordRes.record.blockers || recordRes.record.next_day_plan) {
-          setShowAdvanced(true);
+  const fetchRecordForDate = async (targetDate: string) => {
+    try {
+      const todayIst = getTodayISTDate();
+      if (targetDate === todayIst) {
+        const recordRes = await api.getTodayWorkUpdate();
+        if (recordRes.success) {
+          applyRecordToForm(recordRes.record || null);
         }
+        return;
+      }
+      const listRes = await api.getMyWorkUpdates({ limit: 50 });
+      if (listRes.success) {
+        const match = listRes.records.find((r) => r.work_date === targetDate) || null;
+        applyRecordToForm(match);
       }
     } catch (err) {
       console.error(err);
@@ -68,8 +87,14 @@ export const WorkUpdatesView: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchTodayRecord();
+    fetchRecordForDate(workDate);
   }, []);
+
+  const handleWorkDateChange = (newDate: string) => {
+    setWorkDate(newDate);
+    setFeedback({});
+    fetchRecordForDate(newDate);
+  };
 
   const handleAddBullet = () => {
     setTasksCompleted((prev) => {
@@ -207,7 +232,7 @@ export const WorkUpdatesView: React.FC = () => {
             <input
               type="date"
               value={workDate}
-              onChange={(e) => setWorkDate(e.target.value)}
+              onChange={(e) => handleWorkDateChange(e.target.value)}
               className="px-2.5 py-1 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/20 focus:border-[#0B1F3A] bg-slate-50/50 hover:bg-white text-slate-800 font-medium cursor-pointer"
             />
           </div>

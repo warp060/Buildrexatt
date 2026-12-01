@@ -71191,11 +71191,11 @@ async function runMigrations(targetPool) {
     const tableDefinitions = [
       // 1. Departments
       `CREATE TABLE IF NOT EXISTS departments (
-        id VARCHAR(36) PRIMARY KEY,
+        id VARCHAR(64) PRIMARY KEY,
         name VARCHAR(100) NOT NULL,
         code VARCHAR(20) NOT NULL,
         description TEXT,
-        manager_id VARCHAR(36),
+        manager_id VARCHAR(64),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
         UNIQUE KEY uq_dept_name (name),
@@ -71203,14 +71203,14 @@ async function runMigrations(targetPool) {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
       // 2. Users
       `CREATE TABLE IF NOT EXISTS users (
-        id VARCHAR(36) PRIMARY KEY,
+        id VARCHAR(64) PRIMARY KEY,
         employee_code VARCHAR(30) NOT NULL,
         name VARCHAR(120) NOT NULL,
         email VARCHAR(180) NOT NULL,
         password_hash VARCHAR(255) NOT NULL,
         role ENUM('admin', 'employee', 'intern') NOT NULL DEFAULT 'employee',
-        department_id VARCHAR(36),
-        manager_id VARCHAR(36),
+        department_id VARCHAR(64),
+        manager_id VARCHAR(64),
         position VARCHAR(100),
         phone VARCHAR(30),
         joining_date DATE NOT NULL,
@@ -71226,8 +71226,8 @@ async function runMigrations(targetPool) {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
       // 3. Attendance
       `CREATE TABLE IF NOT EXISTS attendance (
-        id VARCHAR(36) PRIMARY KEY,
-        user_id VARCHAR(36) NOT NULL,
+        id VARCHAR(64) PRIMARY KEY,
+        user_id VARCHAR(64) NOT NULL,
         work_date DATE NOT NULL,
         check_in DATETIME NULL,
         check_out DATETIME NULL,
@@ -71243,8 +71243,8 @@ async function runMigrations(targetPool) {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
       // 4. Daily Work Updates
       `CREATE TABLE IF NOT EXISTS work_updates (
-        id VARCHAR(36) PRIMARY KEY,
-        user_id VARCHAR(36) NOT NULL,
+        id VARCHAR(64) PRIMARY KEY,
+        user_id VARCHAR(64) NOT NULL,
         work_date DATE NOT NULL,
         tasks_completed TEXT NOT NULL,
         project_details VARCHAR(255) NOT NULL,
@@ -71254,7 +71254,7 @@ async function runMigrations(targetPool) {
         hours_spent DECIMAL(4,1) DEFAULT 8.0,
         status ENUM('draft', 'submitted', 'reviewed', 'needs_revision') NOT NULL DEFAULT 'submitted',
         submitted_at DATETIME NULL,
-        reviewed_by VARCHAR(36) NULL,
+        reviewed_by VARCHAR(64) NULL,
         review_comment TEXT,
         reviewed_at DATETIME NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -71265,15 +71265,15 @@ async function runMigrations(targetPool) {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
       // 5. Leave Requests
       `CREATE TABLE IF NOT EXISTS leave_requests (
-        id VARCHAR(36) PRIMARY KEY,
-        user_id VARCHAR(36) NOT NULL,
+        id VARCHAR(64) PRIMARY KEY,
+        user_id VARCHAR(64) NOT NULL,
         leave_type ENUM('casual', 'sick', 'paid', 'unpaid', 'emergency') NOT NULL DEFAULT 'casual',
         start_date DATE NOT NULL,
         end_date DATE NOT NULL,
         days_count INT UNSIGNED NOT NULL DEFAULT 1,
         reason TEXT NOT NULL,
         status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
-        reviewed_by VARCHAR(36) NULL,
+        reviewed_by VARCHAR(64) NULL,
         review_comment TEXT,
         reviewed_at DATETIME NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -71282,15 +71282,15 @@ async function runMigrations(targetPool) {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
       // 6. Attendance Corrections
       `CREATE TABLE IF NOT EXISTS attendance_corrections (
-        id VARCHAR(36) PRIMARY KEY,
-        user_id VARCHAR(36) NOT NULL,
-        attendance_id VARCHAR(36) NOT NULL,
+        id VARCHAR(64) PRIMARY KEY,
+        user_id VARCHAR(64) NOT NULL,
+        attendance_id VARCHAR(64) NOT NULL,
         work_date DATE NULL,
         requested_check_in DATETIME NOT NULL,
         requested_check_out DATETIME NOT NULL,
         reason TEXT NOT NULL,
         status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
-        reviewed_by VARCHAR(36) NULL,
+        reviewed_by VARCHAR(64) NULL,
         review_comment TEXT,
         reviewed_at DATETIME NULL,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -71298,8 +71298,8 @@ async function runMigrations(targetPool) {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
       // 7. Notifications
       `CREATE TABLE IF NOT EXISTS notifications (
-        id VARCHAR(36) PRIMARY KEY,
-        user_id VARCHAR(36) NOT NULL,
+        id VARCHAR(64) PRIMARY KEY,
+        user_id VARCHAR(64) NOT NULL,
         title VARCHAR(150) NOT NULL,
         message TEXT NOT NULL,
         type ENUM('info', 'success', 'warning', 'alert') NOT NULL DEFAULT 'info',
@@ -71310,12 +71310,12 @@ async function runMigrations(targetPool) {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
       // 8. Audit Logs
       `CREATE TABLE IF NOT EXISTS audit_logs (
-        id VARCHAR(36) PRIMARY KEY,
-        actor_id VARCHAR(36) NULL,
+        id VARCHAR(64) PRIMARY KEY,
+        actor_id VARCHAR(64) NULL,
         actor_name VARCHAR(120) NULL DEFAULT 'System',
         action VARCHAR(80) NOT NULL,
         entity_type VARCHAR(60) NOT NULL,
-        entity_id VARCHAR(60) NOT NULL,
+        entity_id VARCHAR(128) NOT NULL,
         details JSON NULL,
         ip_address VARCHAR(45),
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -71338,7 +71338,7 @@ async function runMigrations(targetPool) {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
       // 10. Holidays
       `CREATE TABLE IF NOT EXISTS holidays (
-        id VARCHAR(36) PRIMARY KEY,
+        id VARCHAR(64) PRIMARY KEY,
         name VARCHAR(120) NOT NULL,
         date DATE NOT NULL,
         description TEXT,
@@ -71346,22 +71346,42 @@ async function runMigrations(targetPool) {
         UNIQUE KEY uq_holiday_date (date)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`
     ];
-    const [existingTables] = await conn.query("SHOW TABLES");
-    if (!existingTables || existingTables.length < 10) {
-      for (const sql of tableDefinitions) {
-        await conn.query(sql);
-      }
-      await conn.query("ALTER TABLE attendance MODIFY COLUMN check_in DATETIME NULL").catch(() => {
-      });
-      await conn.query("ALTER TABLE audit_logs MODIFY COLUMN actor_name VARCHAR(120) NULL DEFAULT 'System'").catch(() => {
-      });
-      await conn.query("ALTER TABLE users ADD COLUMN avatar_url LONGTEXT NULL").catch(() => {
-      });
-      await conn.query("ALTER TABLE users ADD COLUMN password_updated_at TIMESTAMP NULL").catch(() => {
-      });
-      await conn.query("ALTER TABLE users ADD COLUMN plain_password VARCHAR(255) NULL").catch(() => {
+    for (const sql of tableDefinitions) {
+      await conn.query(sql).catch(() => {
       });
     }
+    await conn.query("ALTER TABLE work_updates MODIFY COLUMN id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE attendance MODIFY COLUMN id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE users MODIFY COLUMN id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE departments MODIFY COLUMN id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE leave_requests MODIFY COLUMN id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE attendance_corrections MODIFY COLUMN id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE attendance_corrections MODIFY COLUMN attendance_id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE notifications MODIFY COLUMN id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE audit_logs MODIFY COLUMN id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE audit_logs MODIFY COLUMN entity_id VARCHAR(128)").catch(() => {
+    });
+    await conn.query("ALTER TABLE holidays MODIFY COLUMN id VARCHAR(64)").catch(() => {
+    });
+    await conn.query("ALTER TABLE attendance MODIFY COLUMN check_in DATETIME NULL").catch(() => {
+    });
+    await conn.query("ALTER TABLE audit_logs MODIFY COLUMN actor_name VARCHAR(120) NULL DEFAULT 'System'").catch(() => {
+    });
+    await conn.query("ALTER TABLE users ADD COLUMN avatar_url LONGTEXT NULL").catch(() => {
+    });
+    await conn.query("ALTER TABLE users ADD COLUMN password_updated_at TIMESTAMP NULL").catch(() => {
+    });
+    await conn.query("ALTER TABLE users ADD COLUMN plain_password VARCHAR(255) NULL").catch(() => {
+    });
     console.log("[TiDB] \u2705 All 10 tables verified and ready in TiDB Cloud.");
   } finally {
     conn.release();
@@ -71371,7 +71391,7 @@ function toSqlDateTime(isoStr) {
   if (!isoStr) return null;
   const s2 = String(isoStr).trim();
   if (!s2) return null;
-  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/.test(s2)) {
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(s2)) {
     return s2.replace("T", " ").slice(0, 19);
   }
   try {
@@ -71494,27 +71514,32 @@ async function loadAllFromTiDB() {
     const [holidaysRows] = await p.query("SELECT * FROM holidays ORDER BY date ASC");
     const defaultSettings = {
       id: 1,
-      company_name: "BUILDREX Technologies Inc.",
-      work_start_time: "09:00:00",
-      work_end_time: "18:00:00",
+      company_name: "BUILDREX Technologies",
+      work_start_time: "09:00",
+      work_end_time: "18:00",
       grace_period_minutes: 15,
       half_day_minutes: 240,
       full_day_minutes: 480,
-      timezone: "America/Los_Angeles",
+      timezone: "Asia/Kolkata",
       allow_breaks: true,
       updated_at: (/* @__PURE__ */ new Date()).toISOString()
+    };
+    const normalizeTimeHHMM = (val, fallback) => {
+      const s2 = String(val || "").trim();
+      const match2 = s2.match(/^(\d{2}:\d{2})/);
+      return match2 ? match2[1] : fallback;
     };
     const company_settings = settingsRows[0] ? {
       id: Number(settingsRows[0].id) || 1,
       company_name: settingsRows[0].company_name,
-      work_start_time: settingsRows[0].work_start_time,
-      work_end_time: settingsRows[0].work_end_time,
+      work_start_time: normalizeTimeHHMM(settingsRows[0].work_start_time, "09:00"),
+      work_end_time: normalizeTimeHHMM(settingsRows[0].work_end_time, "18:00"),
       grace_period_minutes: settingsRows[0].grace_period_minutes,
       half_day_minutes: settingsRows[0].half_day_minutes,
       full_day_minutes: settingsRows[0].full_day_minutes,
-      timezone: settingsRows[0].timezone,
+      timezone: settingsRows[0].timezone || "Asia/Kolkata",
       allow_breaks: Boolean(settingsRows[0].allow_breaks),
-      updated_at: settingsRows[0].updated_at || (/* @__PURE__ */ new Date()).toISOString()
+      updated_at: toIsoDateTime(settingsRows[0].updated_at) || (/* @__PURE__ */ new Date()).toISOString()
     } : defaultSettings;
     return {
       departments: departmentsRows.map((r2) => ({
@@ -71609,9 +71634,9 @@ async function loadAllFromTiDB() {
         title: r2.title,
         message: r2.message,
         type: r2.type,
-        read_at: r2.read_at || null,
+        read_at: toIsoDateTime(r2.read_at),
         link: r2.link || null,
-        created_at: r2.created_at
+        created_at: toIsoDateTime(r2.created_at) || r2.created_at
       })),
       audit_logs: auditRows.map((r2) => {
         let details = null;
@@ -71631,7 +71656,7 @@ async function loadAllFromTiDB() {
           entity_id: r2.entity_id,
           details,
           ip_address: r2.ip_address || "127.0.0.1",
-          created_at: r2.created_at
+          created_at: toIsoDateTime(r2.created_at) || r2.created_at
         };
       }),
       company_settings,
@@ -71712,7 +71737,7 @@ async function syncAllToTiDB(data) {
         a.ip_address || null,
         a.notes || null
       ]),
-      "check_out=VALUES(check_out), total_minutes=VALUES(total_minutes), status=VALUES(status), notes=VALUES(notes)"
+      "check_in=VALUES(check_in), check_out=VALUES(check_out), total_minutes=VALUES(total_minutes), status=VALUES(status), notes=VALUES(notes)"
     );
     await execBatch(
       "work_updates",
@@ -72098,7 +72123,7 @@ var buildrex_default = {
       code: "AMB",
       description: "Campus ambassador program, university relations, and brand advocacy",
       manager_id: "user-ehsaan",
-      created_at: "2026-10-23 14:54:37"
+      created_at: "2026-11-20 16:02:08"
     },
     {
       id: "dept-fin",
@@ -72106,7 +72131,7 @@ var buildrex_default = {
       code: "FIN",
       description: "Financial planning, budgeting, accounts, and administrative coordination",
       manager_id: "user-ehsaan",
-      created_at: "2026-10-23 14:54:37"
+      created_at: "2026-11-20 16:02:08"
     },
     {
       id: "dept-hack",
@@ -72114,7 +72139,7 @@ var buildrex_default = {
       code: "HACK",
       description: "Hackathon organization, event coordination, competitions, and campus outreach",
       manager_id: "user-sahil",
-      created_at: "2026-10-23 14:54:37"
+      created_at: "2026-11-20 16:02:08"
     },
     {
       id: "dept-hr",
@@ -72122,7 +72147,7 @@ var buildrex_default = {
       code: "HR",
       description: "Talent acquisition, people ops, and employee experience",
       manager_id: "user-sumaiya",
-      created_at: "2026-10-23 14:54:37"
+      created_at: "2026-11-20 16:02:08"
     },
     {
       id: "dept-media",
@@ -72130,7 +72155,7 @@ var buildrex_default = {
       code: "MEDIA",
       description: "Social media management, video editing, graphic design, and brand communications",
       manager_id: "user-ehsaan",
-      created_at: "2026-10-23 14:54:37"
+      created_at: "2026-11-20 16:02:08"
     },
     {
       id: "dept-ops",
@@ -72138,7 +72163,7 @@ var buildrex_default = {
       code: "OPS",
       description: "Chief Operating Officer office, operations management, and strategic execution",
       manager_id: "user-ehsaan",
-      created_at: "2026-10-23 14:54:37"
+      created_at: "2026-11-20 16:02:08"
     },
     {
       id: "dept-tech",
@@ -72146,7 +72171,7 @@ var buildrex_default = {
       code: "TECH",
       description: "Full-stack development, cloud infrastructure, AI/ML systems, and CTO office",
       manager_id: "user-emad",
-      created_at: "2026-10-23 14:54:37"
+      created_at: "2026-11-20 16:02:08"
     }
   ],
   users: [
@@ -72155,7 +72180,7 @@ var buildrex_default = {
       employee_code: "BRX-INT-21",
       name: "Mohammad Azeez.N",
       email: "azeezmohammed560@gmail.com",
-      password_hash: "$2b$10$NkIr3XXHsEojl2XqJt/EcuzxdLaRvlMEbf1zq379.ACTpzQmlZnV2",
+      password_hash: "$2b$10$rI5muudqJZ3lK06zMVxIKuvD7h27NbIYpd8onaG4grmre.KNtAc2W",
       role: "intern",
       department_id: "dept-media",
       manager_id: "user-ehsaan",
@@ -72163,65 +72188,48 @@ var buildrex_default = {
       phone: "9171313874",
       joining_date: "2026-09-18",
       status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-10-23 14:54:38"
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
     },
     {
-      id: "user-maleeha",
-      employee_code: "BRX-INT-15",
-      name: "Maleeha Affaf",
-      email: "affafmaleeha@gmail.com",
-      password_hash: "$2b$10$dIGMuwoADwuxJtoqW/9jCuau6NzZGez.VtSqai88YI3rcgYZ.3QtS",
-      role: "intern",
-      department_id: "dept-tech",
-      manager_id: "user-emad",
-      position: "App Developer",
-      phone: "9487646507",
-      joining_date: "2026-07-01",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-10-23 14:54:38"
-    },
-    {
-      id: "user-zafeera",
-      employee_code: "BRX-EMP-05",
-      name: "Zafeera",
-      email: "faisalzafeera@gmail.com",
-      password_hash: "$2b$10$3NTaVYBFFYvHGB16szUQJ.zjN6ANUF0xtotB76fm8zqaILXhhgUau",
+      id: "user-emad",
+      employee_code: "BRX-CTO-04",
+      name: "Mohamed Emad Ur Rahman",
+      email: "emadurrahmank2008@gmail.com",
+      password_hash: "$2b$10$OpBNIx4Gdjm0VpI7LbBlWOxQ8U819IXqfo9qbfsgyvnBy9y3l5Vsu",
       role: "employee",
-      department_id: "dept-ops",
-      manager_id: "user-ehsaan",
-      position: "Operation manager",
-      phone: "8300879846",
-      joining_date: "2026-07-08",
+      department_id: "dept-tech",
+      manager_id: "user-admin-master",
+      position: "CTO",
+      phone: "6380559119",
+      joining_date: "2026-09-23",
       status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 14:52:24"
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
     },
     {
       id: "user-abbas",
       employee_code: "BRX-INT-18",
       name: "Mohammed Abbas R Y",
       email: "abbas6618532@gmail.com",
-      password_hash: "$2b$10$ViSG2WmYKxcp/sorMYxPdOmhJ/4Kr.5dev8bpFF9pp9t7nTnF1I2S",
+      password_hash: "$2b$10$/zrqjuoKrCAgSfY7dJq6MONnctAUB8075bbg8.IfsadE0fUqlfrYS",
       role: "intern",
       department_id: "dept-tech",
       manager_id: "user-emad",
       position: "Full Stack Intern",
       phone: "6369906810",
-      joining_date: "2026-09-28",
+      joining_date: "2026-09-06",
       status: "active",
-      plain_password: "Abbas11",
-      password_updated_at: "2026-11-03T16:24:20.000Z",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 16:24:20"
+      avatar_url: "data:image/jpeg;base64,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",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-25 17:13:45"
     },
     {
       id: "user-admin-master",
       employee_code: "BRX-ADM-00",
       name: "Buildrex Admin",
       email: "adminbrx@gmail.com",
-      password_hash: "$2b$10$MxIPZv.YIKMCEyjjN1dNf.Q10yLoKrzHBNWqSlI7WlLO1P2.7qU6K",
+      password_hash: "$2b$10$FcQahlZOrsitwooI7Z0Y5.f4ZTvB0NATUsiJOJtNCMLbjoULVZ3MK",
       role: "admin",
       department_id: "dept-ops",
       manager_id: null,
@@ -72229,208 +72237,15 @@ var buildrex_default = {
       phone: "9894484534",
       joining_date: "2026-05-01",
       status: "active",
-      password_updated_at: "2026-11-03T13:47:13.000Z",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 13:47:13"
-    },
-    {
-      id: "user-sumaiya",
-      employee_code: "BRX-INT-20",
-      name: "Sumaiya J",
-      email: "sumaiyajameelahamed@gmail.com",
-      password_hash: "$2b$10$cGObKq9GF89QV.dWvdVzT.LR/7I2HjOUr6eds9ZnE/XZ0d8H5BfqO",
-      role: "intern",
-      department_id: "dept-hr",
-      manager_id: "user-ehsaan",
-      position: "HR intern",
-      phone: "9025920732",
-      joining_date: "2026-09-22",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-ashfaq",
-      employee_code: "BRX-INT-17",
-      name: "Ashfaq Ahmed.M",
-      email: "ashfaqashu689@gmail.com",
-      password_hash: "$2b$10$0cudOKtOoXhdjZOZomEPwuPXvghDg3kq2pGsZR4YB5MijlChS91mi",
-      role: "intern",
-      department_id: "dept-tech",
-      manager_id: "user-ehsaan",
-      position: "Video editor",
-      phone: "8122677955",
-      joining_date: "2026-05-11",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-aysha",
-      employee_code: "BRX-INT-16",
-      name: "Aysha Anam K",
-      email: "ayshaanam.k3706@gmail.com",
-      password_hash: "$2b$10$XYoOmpU3NaNxr.6LqMe7O.Nou5SXnpgN02C.06if88BpT24HCLB3W",
-      role: "intern",
-      department_id: "dept-media",
-      manager_id: "user-sahil",
-      position: "Video Editor",
-      phone: "7339072724",
-      joining_date: "2026-06-14",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-sahil",
-      employee_code: "BRX-EMP-10",
-      name: "Sahil",
-      email: "sahilsyed612@gmail.com",
-      password_hash: "$2b$10$V1JW1DQtS8CzkmVB3/OA3ehjMfacjjrIPxqXteKLOlxdZOW9xR022",
-      role: "employee",
-      department_id: "dept-eng",
-      manager_id: "user-ehsaan",
-      position: "Hackathon department team lead",
-      phone: "8754678240",
-      joining_date: "2026-09-07",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-emad",
-      employee_code: "BRX-CTO-04",
-      name: "Mohamed Emad Ur Rahman",
-      email: "emadurrahmank2008@gmail.com",
-      password_hash: "$2b$10$5Dg9JUvfKUD4RepNc6ISWu3jaB3p9uvOE84V2UG.p/pwF.sFIiBU2",
-      role: "employee",
-      department_id: "dept-tech",
-      manager_id: null,
-      position: "CTO",
-      phone: "6380559119",
-      joining_date: "2026-09-23",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-10-23 14:54:38"
-    },
-    {
-      id: "user-ehsaan",
-      employee_code: "BRX-COO-02",
-      name: "G Mohamed Ehsaan",
-      email: "ehsaanehsaan61@gmail.com",
-      password_hash: "$2b$10$uKqlKYrbUaQ20RmcQG6akuSHQZOviGemEJNCA6DVvGpZLlL.EXSte",
-      role: "employee",
-      department_id: "dept-ops",
-      manager_id: null,
-      position: "Chief operating officer",
-      phone: "9894484534",
-      joining_date: "2026-07-23",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-fareed",
-      employee_code: "BRX-EMP-07",
-      name: "N FAREEDUDDEEN",
-      email: "Hafizfareedvlr@gmail.com",
-      password_hash: "$2b$10$E8oDsszbIuOGKYbI/H3MOe9K6LrC5tIc7sQOnTM3Zm6baj4Ly1yNa",
-      role: "employee",
-      department_id: "dept-tech",
-      manager_id: "user-emad",
-      position: "Team Leader.",
-      phone: "8778477488",
-      joining_date: "2026-07-31",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-immanuel",
-      employee_code: "BRX-INT-13",
-      name: "R.Immanuel",
-      email: "sujiimmi@gmail.com",
-      password_hash: "$2b$10$yhRTQmtc.z9JTrUT61aNR./bRrWLmNmGpOo5iMGHdP23WYU6EfIkC",
-      role: "intern",
-      department_id: "dept-tech",
-      manager_id: "user-emad",
-      position: "Builderex",
-      phone: "",
-      joining_date: "2026-08-04",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-mushrath",
-      employee_code: "BRX-INT-19",
-      name: "M.Mushrath Taj",
-      email: "mushrathtaj0407@gmail.com",
-      password_hash: "$2b$10$32c3BPyC89lhx3n6xOVGqexgKWMLsrK1xWNf7rn5mAk/Ff3WfA6NW",
-      role: "intern",
-      department_id: "dept-ops",
-      manager_id: "user-sahil",
-      position: "Hackathon Operations & Coordination Intern",
-      phone: "9791439076",
-      joining_date: "2026-10-02",
-      status: "active",
-      created_at: "2026-10-23 14:54:38",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-1793287370582-karo",
-      employee_code: "BRX-INT-017",
-      name: "Saffiya Harmeen",
-      email: "saffiyaharmeen7@gmail.com",
-      password_hash: "$2b$10$cMzoBrq5mQ9.qIA0ZeGKoOruev5ebKkmN1bRzPxvDL0qjyiNl3QAa",
-      role: "intern",
-      department_id: "dept-tech",
-      manager_id: null,
-      position: "Frontend developer",
-      phone: "8925073575",
-      joining_date: "2026-10-28",
-      status: "active",
-      created_at: "2026-10-29 15:22:51",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-1793454603321-5yvc",
-      employee_code: "BRX-INT-23",
-      name: "Asmath Sakeena",
-      email: "asmazehra2046@gmail.com",
-      password_hash: "$2b$10$VGlV8Hece.ClOuH6uMKGwOlRNlKCvSgJ1VeixnfJ5OuTAmuMUbtCC",
-      role: "intern",
-      department_id: "dept-hr",
-      manager_id: null,
-      position: "Hr",
-      phone: "7598840020",
-      joining_date: "2026-10-28",
-      status: "active",
-      created_at: "2026-10-31 13:50:05",
-      updated_at: "2026-11-03 14:52:24"
-    },
-    {
-      id: "user-1793715362809-qkvg",
-      employee_code: "BRX-EMP-17",
-      name: "Muhammad Ameen J",
-      email: "jmuhammadameen19@gmail.com",
-      password_hash: "$2b$10$2tgg27WFTm8Xp59KUhWVrepJmadrKy7qcQ1l3vkYTL8dfFsSxj9py",
-      role: "employee",
-      department_id: "dept-media",
-      manager_id: "user-emad",
-      position: "Assistant Department Head",
-      phone: "9600801085",
-      joining_date: "2026-07-31",
-      status: "active",
-      created_at: "2026-11-03 14:16:04",
-      updated_at: "2026-11-03 14:16:04"
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
     },
     {
       id: "user-afra",
       employee_code: "BRX-INT-22",
       name: "A Afra Fameena",
       email: "afrafameena1208@gmail.com",
-      password_hash: "$2b$10$WBY4fHAGpuvrkk/k8JF7wuJem6VOYCPYDgd80T.F.dfIj8wZXCpYm",
+      password_hash: "$2b$10$Unm8Zfiwa8oEW3mm.X265.aXVUn.mp18P.rbWVk35mQOW2MKczWE.",
       role: "intern",
       department_id: "dept-fin",
       manager_id: "user-ehsaan",
@@ -72438,289 +72253,826 @@ var buildrex_default = {
       phone: "9361224059",
       joining_date: "2026-09-28",
       status: "active",
-      plain_password: "Afra@Brx26",
-      created_at: "2026-11-03 15:10:04",
-      updated_at: "2026-11-03 15:10:04"
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-ameen",
+      employee_code: "BRX-INT-14",
+      name: "Muhammad Ameen J",
+      email: "jmuhammadameen19@gmail.com",
+      password_hash: "$2b$10$s/aCgzdPLxo0w8.rbG7Fae1OKYgn7cnZ/.UOBtOLG0wC6YLfER0eu",
+      role: "intern",
+      department_id: "dept-media",
+      manager_id: "user-ehsaan",
+      position: "Assistant Department Head (Media)",
+      phone: "9600801085",
+      joining_date: "2026-07-31",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-ashfaq",
+      employee_code: "BRX-INT-17",
+      name: "Ashfaq Ahmed.M",
+      email: "ashfaqashu689@gmail.com",
+      password_hash: "$2b$10$bRetW32k6BekSo7maW5fCu4MZM2fKxQgzbQ1oUFQQf9F9TaJ5yY2q",
+      role: "intern",
+      department_id: "dept-media",
+      manager_id: "user-ehsaan",
+      position: "Video Editor",
+      phone: "8122677955",
+      joining_date: "2026-05-11",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-aysha",
+      employee_code: "BRX-INT-16",
+      name: "Aysha Anam K",
+      email: "ayshaanam.k3706@gmail.com",
+      password_hash: "$2b$10$.gAot27lmy9/8nnLr0gjPOWfexFRLd7jmv8n3cDxx7d16G5e9Kuw.",
+      role: "intern",
+      department_id: "dept-hack",
+      manager_id: "user-sahil",
+      position: "Video Editor",
+      phone: "7339072724",
+      joining_date: "2026-06-14",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-zafeera",
+      employee_code: "BRX-EMP-05",
+      name: "Zafeera",
+      email: "faisalzafeera@gmail.com",
+      password_hash: "$2b$10$jxUxhnDjotB3UvPCES894.WUzxdcBrXwCAt6mrHYgmU0o8C6DLzpu",
+      role: "employee",
+      department_id: "dept-ops",
+      manager_id: "user-ehsaan",
+      position: "Operations Manager",
+      phone: "8300879846",
+      joining_date: "2026-07-08",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-1793287370582-karo",
+      employee_code: "BRX-INT-017",
+      name: "SAFFIYA HARMEEN",
+      email: "saffiyaharmeen7@gmail.com",
+      password_hash: "$2b$10$obw8sFQNTel2T/2mHVs1Z.LIzRNLV77vOxb/ZqPuHeGgE6RR/Q9pm",
+      role: "intern",
+      department_id: "dept-tech",
+      manager_id: null,
+      position: "Frontend intern",
+      phone: "8925073575",
+      joining_date: "2026-10-28",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-ehsaan",
+      employee_code: "BRX-COO-02",
+      name: "G Mohamed Ehsaan",
+      email: "ehsaanehsaan61@gmail.com",
+      password_hash: "$2b$10$sQtloQOQMaGDBgGCjhoAlO7AZLM23Wfo.wtQriRTEA3TMXgmv3awm",
+      role: "employee",
+      department_id: "dept-ops",
+      manager_id: "user-admin-master",
+      position: "Chief Operating Officer",
+      phone: "9894484534",
+      joining_date: "2026-07-23",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-fareed",
+      employee_code: "BRX-EMP-07",
+      name: "N Fareeduddeen",
+      email: "Hafizfareedvlr@gmail.com",
+      password_hash: "$2b$10$f5v3IU.fHn3dCwAdrRJHhuU5HW8c0jNohCg83ybJhz/OoKlKYgv/C",
+      role: "employee",
+      department_id: "dept-tech",
+      manager_id: "user-emad",
+      position: "Team Leader",
+      phone: "8778477488",
+      joining_date: "2026-07-31",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-immanuel",
+      employee_code: "BRX-INT-13",
+      name: "R.Immanuel",
+      email: "sujiimmi@gmail.com",
+      password_hash: "$2b$10$GujYLPPZt1IsJEMNFRD8wuwZYmnZ5nHFxKSbBC3Lo35.RX4yyPnbC",
+      role: "intern",
+      department_id: "dept-tech",
+      manager_id: "user-emad",
+      position: "Tech Intern",
+      phone: "",
+      joining_date: "2026-08-04",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-maleeha",
+      employee_code: "BRX-INT-15",
+      name: "Maleeha Affaf",
+      email: "affafmaleeha@gmail.com",
+      password_hash: "$2b$10$6Vfq5vxogPPrcdix59Jtj.3xgQhYgTx2mg9kri3XrbCCTNS9ielE2",
+      role: "intern",
+      department_id: "dept-tech",
+      manager_id: "user-emad",
+      position: "App Developer",
+      phone: "9487646507",
+      joining_date: "2026-07-01",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-mushrath",
+      employee_code: "BRX-INT-19",
+      name: "M.Mushrath Taj",
+      email: "mushrathtaj0407@gmail.com",
+      password_hash: "$2b$10$nTE/Df6Fll1CzHTTPgEwB.IzzRhItrr0HDIdaC07CZ.sA0.QKnsQi",
+      role: "intern",
+      department_id: "dept-hack",
+      manager_id: "user-sahil",
+      position: "Hackathon Operations & Coordination Intern",
+      phone: "9791439076",
+      joining_date: "2026-10-02",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-sahil",
+      employee_code: "BRX-EMP-10",
+      name: "Sahil",
+      email: "sahilsyed612@gmail.com",
+      password_hash: "$2b$10$oYuXu0.0J9EGuyckOulGeOkOu8XmnNz1km.fdwKoe7Lvp1z9KexfG",
+      role: "employee",
+      department_id: "dept-hack",
+      manager_id: "user-ehsaan",
+      position: "Hackathon Department Team Lead",
+      phone: "8754678240",
+      joining_date: "2026-09-07",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-sumaiya",
+      employee_code: "BRX-INT-20",
+      name: "Sumaiya J",
+      email: "sumaiyajameelahamed@gmail.com",
+      password_hash: "$2b$10$IU31Z3PXuNLZG0E3cuAOWu.cCT.BIFK2HAChBthztdhWngjmYscpy",
+      role: "intern",
+      department_id: "dept-hr",
+      manager_id: "user-ehsaan",
+      position: "HR Intern",
+      phone: "9025920732",
+      joining_date: "2026-09-22",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-11-20 16:02:08"
+    },
+    {
+      id: "user-1795450641863-16h8",
+      employee_code: "BRX-INT-23",
+      name: "Asma sakeena",
+      email: "asmazehra2046@gmail.com",
+      password_hash: "$2b$10$Tjv.pHGcSNQyZT9Qj9fiHet1O.b.Pzxk.S3YIVIc4RK7ACFCipmOK",
+      role: "intern",
+      department_id: "dept-hr",
+      manager_id: null,
+      position: "Innovation Intern",
+      phone: "7598840020",
+      joining_date: "2026-11-23",
+      status: "active",
+      plain_password: "Asma@Brx26",
+      password_updated_at: "2026-11-23T16:17:21.000Z",
+      created_at: "2026-11-23 16:18:09",
+      updated_at: "2026-11-23 17:48:44"
     }
   ],
   attendance: [
     {
-      id: "att-1793786186129-xbid3",
-      user_id: "user-fareed",
-      work_date: "2026-11-04",
-      check_in: "2026-11-04T10:39:23.000Z",
-      check_out: "2026-11-04T10:39:29.000Z",
+      id: "att-1796134648412-xsibu",
+      user_id: "user-maleeha",
+      work_date: "2026-12-01",
+      check_in: "2026-12-01T14:17:28.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T14:17:33.000Z",
+      updated_at: "2026-12-01T14:17:33.000Z"
+    },
+    {
+      id: "att-1796129089618-3cfpx",
+      user_id: "user-abbas",
+      work_date: "2026-12-01",
+      check_in: "2026-12-01T12:44:49.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T12:45:41.000Z",
+      updated_at: "2026-12-01T12:45:41.000Z"
+    },
+    {
+      id: "att-1796128973567-f1ie5",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-12-01",
+      check_in: "2026-12-01T12:42:53.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T12:42:53.000Z",
+      updated_at: "2026-12-01T12:42:53.000Z"
+    },
+    {
+      id: "att-1796105471392-7c64f",
+      user_id: "user-sumaiya",
+      work_date: "2026-12-01",
+      check_in: "2026-12-01T06:11:11.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "present",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T06:11:16.000Z",
+      updated_at: "2026-12-01T06:11:16.000Z"
+    },
+    {
+      id: "att-1796063407887-qvl5g",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-12-01",
+      check_in: "2026-11-30T18:30:07.000Z",
+      check_out: "2026-11-30T18:30:41.000Z",
       total_minutes: 1,
       status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
-      created_at: "2026-11-04T09:56:26.000Z",
-      updated_at: "2026-11-04T10:39:25.000Z"
+      created_at: "2026-11-30T18:30:40.000Z",
+      updated_at: "2026-11-30T18:30:44.000Z"
     },
     {
-      id: "att-1793779050857-2af2w",
-      user_id: "user-maleeha",
-      work_date: "2026-11-04",
-      check_in: "2026-11-04T07:57:47.000Z",
-      check_out: null,
-      total_minutes: 0,
-      status: "present",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04T07:57:31.000Z",
-      updated_at: "2026-11-04T07:57:48.000Z"
-    },
-    {
-      id: "att-1793773946290-l5yyj",
-      user_id: "user-sumaiya",
-      work_date: "2026-11-04",
-      check_in: "2026-11-04T06:32:36.000Z",
-      check_out: null,
-      total_minutes: 0,
-      status: "present",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04T06:32:27.000Z",
-      updated_at: "2026-11-04T06:32:37.000Z"
-    },
-    {
-      id: "att-1793772968345-9kwax",
-      user_id: "user-1793454603321-5yvc",
-      work_date: "2026-11-04",
-      check_in: "2026-11-04T06:17:24.000Z",
-      check_out: null,
-      total_minutes: 0,
-      status: "present",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04T06:16:09.000Z",
-      updated_at: "2026-11-04T06:17:25.000Z"
-    },
-    {
-      id: "att-1793717542309-o6q51",
+      id: "att-1796057620834-8qm3o",
       user_id: "user-mushrath",
-      work_date: "2026-11-03",
-      check_in: "2026-11-03T14:52:22.000Z",
+      work_date: "2026-11-30",
+      check_in: "2026-11-30T16:53:40.000Z",
       check_out: null,
       total_minutes: 0,
       status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03T14:52:24.000Z",
-      updated_at: "2026-11-03T14:52:24.000Z"
+      created_at: "2026-11-30T16:53:54.000Z",
+      updated_at: "2026-11-30T16:53:54.000Z"
     },
     {
-      id: "att-1793716507325-sb7te",
-      user_id: "user-1793287370582-karo",
-      work_date: "2026-11-03",
-      check_in: "2026-11-03T14:35:07.000Z",
-      check_out: "2026-11-03T16:31:42.000Z",
-      total_minutes: 117,
-      status: "late",
-      notes: "Late arrival (checked in after grace window)",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03T14:35:08.000Z",
-      updated_at: "2026-11-03T16:31:43.000Z"
-    },
-    {
-      id: "att-1793716169537-4habf",
-      user_id: "user-1793454603321-5yvc",
-      work_date: "2026-11-03",
-      check_in: "2026-11-03T14:29:29.000Z",
-      check_out: "2026-11-03T18:13:11.000Z",
-      total_minutes: 224,
-      status: "late",
-      notes: "Late arrival (checked in after grace window)",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03T14:30:50.000Z",
-      updated_at: "2026-11-03T18:14:15.000Z"
-    },
-    {
-      id: "att-1793711260066-4dkc0",
-      user_id: "user-zafeera",
-      work_date: "2026-11-03",
-      check_in: "2026-11-03T13:07:40.000Z",
-      check_out: null,
-      total_minutes: 0,
-      status: "late",
-      notes: "Late arrival (checked in after grace window)",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03T13:07:41.000Z",
-      updated_at: "2026-11-03T13:07:41.000Z"
-    },
-    {
-      id: "att-1793698883360-zvznu",
+      id: "att-1796045704672-d3yda",
       user_id: "user-maleeha",
-      work_date: "2026-11-03",
-      check_in: "2026-11-03T09:41:23.000Z",
-      check_out: "2026-11-03T15:46:36.000Z",
-      total_minutes: 365,
-      status: "present",
-      notes: "Late arrival (checked in after grace window)",
+      work_date: "2026-11-30",
+      check_in: "2026-11-30T13:35:04.000Z",
+      check_out: "2026-11-30T21:35:04.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03T09:41:24.000Z",
-      updated_at: "2026-11-03T15:49:08.000Z"
+      created_at: "2026-11-30T13:35:09.000Z",
+      updated_at: "2026-12-01T14:17:21.000Z"
     },
     {
-      id: "att-1793695899095-7dxud",
+      id: "att-1796043952863-sfy09",
       user_id: "user-sumaiya",
-      work_date: "2026-11-03",
-      check_in: "2026-11-03T08:51:39.000Z",
-      check_out: "2026-11-03T12:49:00.000Z",
-      total_minutes: 238,
+      work_date: "2026-11-30",
+      check_in: "2026-11-30T13:05:50.000Z",
+      check_out: "2026-11-30T15:16:48.000Z",
+      total_minutes: 131,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-30T13:05:54.000Z",
+      updated_at: "2026-11-30T15:16:49.000Z"
+    },
+    {
+      id: "att-1796043911534-pl6fv",
+      user_id: "user-abbas",
+      work_date: "2026-11-30",
+      check_in: "2026-11-30T13:05:11.000Z",
+      check_out: "2026-11-30T21:05:11.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-30T13:05:46.000Z",
+      updated_at: "2026-12-01T14:46:50.152Z"
+    },
+    {
+      id: "att-1796033820897-dkhme",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-30",
+      check_in: "2026-11-30T10:17:00.000Z",
+      check_out: "2026-11-30T18:17:00.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-30T10:17:03.000Z",
+      updated_at: "2026-12-01T12:42:46.000Z"
+    },
+    {
+      id: "att-1796015074968-r5juj",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-30",
+      check_in: "2026-11-30T05:07:55.000Z",
+      check_out: "2026-11-30T13:07:55.000Z",
+      total_minutes: 480,
       status: "present",
+      notes: "Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-30T05:04:43.000Z",
+      updated_at: "2026-11-30T18:31:49.000Z"
+    },
+    {
+      id: "att-1795947449271-0fbyl",
+      user_id: "user-aysha",
+      work_date: "2026-11-29",
+      check_in: "2026-11-29T10:17:29.000Z",
+      check_out: "2026-11-29T10:17:35.000Z",
+      total_minutes: 1,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-29T10:17:36.000Z",
+      updated_at: "2026-11-29T10:17:37.000Z"
+    },
+    {
+      id: "att-1795866305771-rro0j",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-28",
+      check_in: "2026-11-28T11:45:05.000Z",
+      check_out: "2026-11-28T13:09:40.000Z",
+      total_minutes: 85,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-28T11:45:14.000Z",
+      updated_at: "2026-11-28T13:09:52.000Z"
+    },
+    {
+      id: "att-1795785366206-nuiq3",
+      user_id: "user-sumaiya",
+      work_date: "2026-11-27",
+      check_in: "2026-11-27T13:16:06.000Z",
+      check_out: "2026-11-27T21:16:06.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27T13:16:09.000Z",
+      updated_at: "2026-11-30T13:06:04.000Z"
+    },
+    {
+      id: "att-1795784340021-66rj2",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-27",
+      check_in: "2026-11-27T12:59:00.000Z",
+      check_out: "2026-11-27T20:59:00.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27T12:59:00.000Z",
+      updated_at: "2026-11-28T11:45:01.000Z"
+    },
+    {
+      id: "att-1795784335897-ai2i9",
+      user_id: "user-abbas",
+      work_date: "2026-11-27",
+      check_in: "2026-11-27T12:58:55.000Z",
+      check_out: "2026-11-27T17:21:52.000Z",
+      total_minutes: 263,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27T12:59:00.000Z",
+      updated_at: "2026-11-27T17:21:57.000Z"
+    },
+    {
+      id: "att-1795758303752-whabc",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-27",
+      check_in: "2026-11-27T05:45:03.000Z",
+      check_out: "2026-11-27T18:03:38.000Z",
+      total_minutes: 739,
+      status: "present",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27T05:45:22.000Z",
+      updated_at: "2026-11-27T18:09:18.000Z"
+    },
+    {
+      id: "att-1795753893600-v71m9",
+      user_id: "user-maleeha",
+      work_date: "2026-11-27",
+      check_in: "2026-11-27T04:31:33.000Z",
+      check_out: "2026-11-27T12:31:33.000Z",
+      total_minutes: 480,
+      status: "present",
+      notes: "Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27T04:31:42.000Z",
+      updated_at: "2026-11-28T07:21:45.000Z"
+    },
+    {
+      id: "att-1795707775861-rjwtj",
+      user_id: "user-maleeha",
+      work_date: "2026-11-26",
+      check_in: "2026-11-26T15:42:55.000Z",
+      check_out: "2026-11-26T23:42:55.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26T15:43:03.000Z",
+      updated_at: "2026-11-27T04:31:19.000Z"
+    },
+    {
+      id: "att-1795702815675-tw5tf",
+      user_id: "user-aysha",
+      work_date: "2026-11-26",
+      check_in: "2026-11-26T14:20:15.000Z",
+      check_out: "2026-11-26T22:20:15.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26T14:21:07.000Z",
+      updated_at: "2026-11-29T10:16:57.000Z"
+    },
+    {
+      id: "att-1795698598689-xcu0g",
+      user_id: "user-abbas",
+      work_date: "2026-11-26",
+      check_in: "2026-11-26T13:09:58.000Z",
+      check_out: "2026-11-26T16:03:49.000Z",
+      total_minutes: 174,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26T13:10:08.000Z",
+      updated_at: "2026-11-26T16:04:12.000Z"
+    },
+    {
+      id: "att-1795692252546-jumwf",
+      user_id: "user-sumaiya",
+      work_date: "2026-11-26",
+      check_in: "2026-11-26T11:24:12.000Z",
+      check_out: "2026-11-26T19:24:12.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26T11:24:21.000Z",
+      updated_at: "2026-11-27T13:16:11.000Z"
+    },
+    {
+      id: "att-1795687324065-xyf22",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-26",
+      check_in: "2026-11-26T10:02:04.000Z",
+      check_out: "2026-11-26T18:02:04.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26T10:02:10.000Z",
+      updated_at: "2026-11-27T12:57:12.000Z"
+    },
+    {
+      id: "att-1795662984410-n7je2",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-26",
+      check_in: "2026-11-26T03:16:24.000Z",
+      check_out: "2026-11-26T18:04:10.000Z",
+      total_minutes: 888,
+      status: "present",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26T03:17:42.000Z",
+      updated_at: "2026-11-26T18:04:15.000Z"
+    },
+    {
+      id: "att-1795621004118-troc2",
+      user_id: "user-mushrath",
+      work_date: "2026-11-25",
+      check_in: "2026-11-25T15:36:44.000Z",
+      check_out: "2026-11-25T23:36:44.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-25T15:36:48.000Z",
+      updated_at: "2026-11-26T06:12:20.000Z"
+    },
+    {
+      id: "att-1795619157200-utxl5",
+      user_id: "user-sumaiya",
+      work_date: "2026-11-25",
+      check_in: "2026-11-25T15:05:57.000Z",
+      check_out: "2026-11-25T23:05:57.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-25T15:06:02.000Z",
+      updated_at: "2026-11-26T11:23:51.000Z"
+    },
+    {
+      id: "att-1795613168302-hgcmt",
+      user_id: "user-abbas",
+      work_date: "2026-11-25",
+      check_in: "2026-11-25T13:26:08.000Z",
+      check_out: "2026-11-25T21:26:08.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-25T13:26:18.000Z",
+      updated_at: "2026-11-26T13:09:55.000Z"
+    },
+    {
+      id: "att-1795608940014-15gwr",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-25",
+      check_in: "2026-11-25T12:15:40.000Z",
+      check_out: "2026-11-25T20:15:40.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-25T12:15:50.000Z",
+      updated_at: "2026-11-26T10:01:42.000Z"
+    },
+    {
+      id: "att-1795605884829-w5rnb",
+      user_id: "user-maleeha",
+      work_date: "2026-11-25",
+      check_in: "2026-11-25T11:24:44.000Z",
+      check_out: "2026-11-25T19:24:44.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-25T11:24:52.000Z",
+      updated_at: "2026-11-26T05:09:09.000Z"
+    },
+    {
+      id: "att-1795576313116-qildt",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-25",
+      check_in: "2026-11-25T03:11:53.000Z",
+      check_out: "2026-11-25T18:20:40.000Z",
+      total_minutes: 909,
+      status: "present",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-25T03:11:56.000Z",
+      updated_at: "2026-11-25T18:20:56.000Z"
+    },
+    {
+      id: "att-1795528154719-bku49",
+      user_id: "user-sumaiya",
+      work_date: "2026-11-24",
+      check_in: "2026-11-24T13:49:12.000Z",
+      check_out: "2026-11-24T21:49:12.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24T13:49:26.000Z",
+      updated_at: "2026-11-24T19:43:18.000Z"
+    },
+    {
+      id: "att-1795527279037-0qglk",
+      user_id: "user-abbas",
+      work_date: "2026-11-24",
+      check_in: "2026-11-24T13:34:39.000Z",
+      check_out: "2026-11-24T17:13:47.000Z",
+      total_minutes: 219,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24T13:34:44.000Z",
+      updated_at: "2026-11-24T17:13:53.000Z"
+    },
+    {
+      id: "att-1795527258271-pacfz",
+      user_id: "user-maleeha",
+      work_date: "2026-11-24",
+      check_in: "2026-11-24T13:34:08.000Z",
+      check_out: "2026-11-24T16:47:49.000Z",
+      total_minutes: 194,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24T13:34:18.000Z",
+      updated_at: "2026-11-24T16:47:53.000Z"
+    },
+    {
+      id: "att-1795511217395-yti2t",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-24",
+      check_in: "2026-11-24T09:06:57.000Z",
+      check_out: "2026-11-24T11:49:03.000Z",
+      total_minutes: 162,
+      status: "half_day",
       notes: "Shift under 4 hours (Half Day)",
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03T08:51:39.000Z",
-      updated_at: "2026-11-03T13:20:05.000Z"
+      created_at: "2026-11-24T09:07:04.000Z",
+      updated_at: "2026-11-24T11:49:13.000Z"
     },
     {
-      id: "att-1793686820664-5byzo",
-      user_id: "user-abbas",
-      work_date: "2026-11-03",
-      check_in: "2026-11-03T06:20:20.000Z",
-      check_out: "2026-11-03T16:05:12.000Z",
-      total_minutes: 585,
+      id: "att-1795490166740-cc7i4",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-24",
+      check_in: "2026-11-24T03:18:40.000Z",
+      check_out: "2026-11-24T17:53:45.000Z",
+      total_minutes: 875,
       status: "present",
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03T06:20:22.000Z",
-      updated_at: "2026-11-03T16:18:36.000Z"
+      created_at: "2026-11-24T03:16:07.000Z",
+      updated_at: "2026-11-24T17:53:53.000Z"
     },
     {
-      id: "att-1793678451233-ib1x2",
-      user_id: "user-ehsaan",
-      work_date: "2026-11-03",
-      check_in: "2026-11-03T04:00:51.000Z",
+      id: "att-1795451025415-8vzzq",
+      user_id: "user-1795450715032-5whf",
+      work_date: "2026-11-23",
+      check_in: "2026-11-23T16:23:45.000Z",
       check_out: null,
       total_minutes: 0,
-      status: "present",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03T04:00:51.000Z",
-      updated_at: "2026-11-03T04:00:51.000Z"
-    },
-    {
-      id: "att-1793633068883-o4u7r",
-      user_id: "user-1793287370582-karo",
-      work_date: "2026-11-02",
-      check_in: "2026-11-02T15:24:28.000Z",
-      check_out: "2026-11-02T17:03:00.000Z",
-      total_minutes: 99,
-      status: "present",
+      status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02T15:26:12.000Z",
-      updated_at: "2026-11-03T08:40:43.000Z"
+      created_at: "2026-11-23T16:24:09.000Z",
+      updated_at: "2026-11-23T16:24:09.000Z"
     },
     {
-      id: "att-1793628911884-abhwa",
-      user_id: "user-1793454603321-5yvc",
-      work_date: "2026-11-02",
-      check_in: "2026-11-02T14:15:11.000Z",
-      check_out: "2026-11-02T18:00:00.000Z",
-      total_minutes: 225,
-      status: "present",
-      notes: "Late arrival (checked in after grace window)",
+      id: "att-1795450777349-azvcf",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-23",
+      check_in: "2026-11-23T16:19:37.000Z",
+      check_out: "2026-11-24T00:19:37.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02T14:15:13.000Z",
-      updated_at: "2026-11-03T12:36:01.000Z"
+      created_at: "2026-11-23T16:19:38.000Z",
+      updated_at: "2026-11-24T03:18:36.000Z"
     },
     {
-      id: "att-1793625880431-d7v8e",
+      id: "att-1795446785460-mi27k",
+      user_id: "user-aysha",
+      work_date: "2026-11-23",
+      check_in: "2026-11-23T15:20:36.000Z",
+      check_out: "2026-11-23T23:20:36.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23T15:13:08.000Z",
+      updated_at: "2026-11-26T14:20:02.000Z"
+    },
+    {
+      id: "att-1795445791998-42x8e",
       user_id: "user-sumaiya",
-      work_date: "2026-11-02",
-      check_in: "2026-11-02T13:24:40.000Z",
-      check_out: "2026-11-02T14:43:00.000Z",
-      total_minutes: 79,
-      status: "present",
-      notes: "Late arrival (checked in after grace window)",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02T13:24:41.000Z",
-      updated_at: "2026-11-02T15:26:12.000Z"
-    },
-    {
-      id: "att-1793624195290-mlqqa",
-      user_id: "user-abbas",
-      work_date: "2026-11-02",
-      check_in: "2026-11-02T12:56:35.000Z",
-      check_out: "2026-11-02T17:01:00.000Z",
-      total_minutes: 245,
-      status: "present",
-      notes: "Late arrival (checked in after grace window)",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02T12:56:35.000Z",
-      updated_at: "2026-11-03T12:23:28.000Z"
-    },
-    {
-      id: "att-1793621788686-g17h9",
-      user_id: "user-zafeera",
-      work_date: "2026-11-02",
-      check_in: "2026-11-02T12:16:28.000Z",
-      check_out: null,
-      total_minutes: 0,
+      work_date: "2026-11-23",
+      check_in: "2026-11-23T14:56:31.000Z",
+      check_out: "2026-11-23T17:39:30.000Z",
+      total_minutes: 163,
       status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02T12:16:30.000Z",
-      updated_at: "2026-11-02T15:26:12.000Z"
+      created_at: "2026-11-23T14:56:32.000Z",
+      updated_at: "2026-11-23T17:39:42.000Z"
     },
     {
-      id: "att-1793620142299-59j3k",
-      user_id: "user-mushrath",
-      work_date: "2026-11-02",
-      check_in: "2026-11-02T11:49:02.000Z",
-      check_out: "2026-11-02T12:30:00.000Z",
-      total_minutes: 41,
-      status: "present",
+      id: "att-1795442000398-1m78b",
+      user_id: "user-afra",
+      work_date: "2026-11-23",
+      check_in: "2026-11-23T13:53:20.000Z",
+      check_out: "2026-11-23T15:06:18.000Z",
+      total_minutes: 73,
+      status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02T11:49:03.000Z",
-      updated_at: "2026-11-02T15:26:12.000Z"
+      created_at: "2026-11-23T15:28:42.000Z",
+      updated_at: "2026-11-23T15:28:42.000Z"
     },
     {
-      id: "att-1793594517157-kojwp",
+      id: "att-1795440940402-q5goo",
       user_id: "user-maleeha",
-      work_date: "2026-11-02",
-      check_in: "2026-11-02T04:41:57.000Z",
-      check_out: "2026-11-02T13:42:16.000Z",
-      total_minutes: 540,
-      status: "present",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02T04:41:58.000Z",
-      updated_at: "2026-11-02T15:26:12.000Z"
-    },
-    {
-      id: "att-1793588452458-gpvhl",
-      user_id: "user-ehsaan",
-      work_date: "2026-11-02",
-      check_in: "2026-11-02T03:00:52.000Z",
-      check_out: "2026-11-02T17:52:49.000Z",
-      total_minutes: 892,
-      status: "present",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02T03:00:53.000Z",
-      updated_at: "2026-11-02T17:53:01.000Z"
-    },
-    {
-      id: "att-1793524095212-wwht8",
-      user_id: "user-1793454603321-5yvc",
-      work_date: "2026-11-01",
-      check_in: "2026-11-01T09:08:15.000Z",
-      check_out: "2026-11-04T06:16:02.000Z",
-      total_minutes: 4148,
-      status: "present",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-01T09:10:40.000Z",
-      updated_at: "2026-11-04T06:16:46.000Z"
-    },
-    {
-      id: "att-1793335220617-sbdv4",
-      user_id: "user-abbas",
-      work_date: "2026-10-30",
-      check_in: "2026-10-30T04:40:20.000Z",
-      check_out: "2026-10-30T06:20:19.000Z",
-      total_minutes: 100,
+      work_date: "2026-11-23",
+      check_in: "2026-11-23T13:35:40.000Z",
+      check_out: "2026-11-23T17:16:03.000Z",
+      total_minutes: 220,
       status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
-      created_at: "2026-10-30T04:40:18.000Z",
-      updated_at: "2026-10-30T06:20:19.000Z"
+      created_at: "2026-11-23T13:35:41.000Z",
+      updated_at: "2026-11-23T17:16:12.000Z"
+    },
+    {
+      id: "att-1795440347971-upiu2",
+      user_id: "user-abbas",
+      work_date: "2026-11-23",
+      check_in: "2026-11-23T13:26:05.000Z",
+      check_out: "2026-11-23T16:30:51.000Z",
+      total_minutes: 185,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23T13:25:48.000Z",
+      updated_at: "2026-11-23T16:30:58.000Z"
+    },
+    {
+      id: "att-1795420374861-v2eib",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-23",
+      check_in: "2026-11-23T07:52:54.000Z",
+      check_out: "2026-11-23T09:24:52.000Z",
+      total_minutes: 92,
+      status: "half_day",
+      notes: "Shift under 4 hours (Half Day)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23T07:52:54.000Z",
+      updated_at: "2026-11-23T09:24:52.000Z"
+    },
+    {
+      id: "att-1795265286554-o6uoz",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-21",
+      check_in: "2026-11-21T12:48:11.000Z",
+      check_out: "2026-11-21T15:38:03.000Z",
+      total_minutes: 170,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-21T12:48:06.000Z",
+      updated_at: "2026-11-21T15:38:04.000Z"
+    },
+    {
+      id: "att-1795246108875-j6086",
+      user_id: "user-aysha",
+      work_date: "2026-11-21",
+      check_in: "2026-11-21T07:28:28.000Z",
+      check_out: "2026-11-21T15:28:28.000Z",
+      total_minutes: 480,
+      status: "present",
+      notes: "Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-21T07:28:28.000Z",
+      updated_at: "2026-11-23T15:12:40.000Z"
+    },
+    {
+      id: "att-1795192619325-3qnny",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-20",
+      check_in: "2026-11-20T16:37:04.000Z",
+      check_out: "2026-11-20T18:22:43.000Z",
+      total_minutes: 106,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-20T16:36:59.000Z",
+      updated_at: "2026-11-20T18:23:10.000Z"
+    },
+    {
+      id: "att-1795191057472-nlezo",
+      user_id: "user-abbas",
+      work_date: "2026-11-20",
+      check_in: "2026-11-20T16:11:06.000Z",
+      check_out: "2026-11-23T13:25:30.000Z",
+      total_minutes: 4154,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-20T16:10:58.000Z",
+      updated_at: "2026-11-23T13:35:42.000Z"
     },
     {
       id: "att-1793282100000-abbas",
@@ -72732,8 +73084,8 @@ var buildrex_default = {
       status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
-      created_at: "2026-10-30T04:59:16.000Z",
-      updated_at: "2026-10-30T04:59:16.000Z"
+      created_at: "2026-11-20T16:02:09.000Z",
+      updated_at: "2026-11-20T16:02:09.000Z"
     },
     {
       id: "att-1793282100000-azeez",
@@ -72745,190 +73097,388 @@ var buildrex_default = {
       status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
-      created_at: "2026-10-30T04:59:16.000Z",
-      updated_at: "2026-10-30T04:59:16.000Z"
+      created_at: "2026-11-20T16:02:09.000Z",
+      updated_at: "2026-11-20T16:02:09.000Z"
     }
   ],
   work_updates: [
     {
-      id: "wu-1793786221674-14e74",
-      user_id: "user-abbas",
-      work_date: "2026-11-04",
-      tasks_completed: "Engineered comprehensive end-to-end verification tests and fixed attendance bugs",
-      project_details: "BUILDREX Smart Attendance System Core Architecture",
-      accomplishments: "Verified all 10 module endpoints with 100% data integrity",
-      blockers: "None",
-      next_day_plan: "Review dashboard KPI analytics and run production smoke tests",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-11-04T10:39:29.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-11-04T09:57:03.000Z",
-      updated_at: "2026-11-04T10:39:26.000Z"
-    },
-    {
-      id: "wu-1793729487762-9byuf",
-      user_id: "user-1793454603321-5yvc",
-      work_date: "2026-11-03",
-      tasks_completed: "COLLECTED EOD",
-      project_details: "EOD Reporting",
-      accomplishments: "COLLECTED EOD",
+      id: "wu-1796129844624-aj6uf",
+      user_id: "user-sumaiya",
+      work_date: "2026-12-01",
+      tasks_completed: "- Updated attendance sheets for the month of December\n- Marked attendance",
+      project_details: "Attendance system",
+      accomplishments: "- Updated attendance sheets for the month of December\n- Marked attendance",
       blockers: "",
       next_day_plan: "",
       hours_spent: 8,
       status: "submitted",
-      submitted_at: "2026-11-03T18:11:27.000Z",
+      submitted_at: "2026-12-01T12:57:46.000Z",
       reviewed_by: null,
       review_comment: null,
       reviewed_at: null,
-      created_at: "2026-11-03T18:11:29.000Z",
-      updated_at: "2026-11-03T18:11:29.000Z"
+      created_at: "2026-12-01T12:57:25.000Z",
+      updated_at: "2026-12-01T12:57:47.000Z"
     },
     {
-      id: "wu-1793720780118-83sqt",
+      id: "wu-1796063385136-g5l1q",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-30",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-30T18:29:45.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-30T18:29:45.000Z",
+      updated_at: "2026-11-30T18:29:45.000Z"
+    },
+    {
+      id: "wu-1796051800554-gq3fd",
+      user_id: "user-sumaiya",
+      work_date: "2026-11-30",
+      tasks_completed: "Marked attendance",
+      project_details: "General Operations & Tasks",
+      accomplishments: "Marked attendance",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-30T15:20:15.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-30T15:16:40.000Z",
+      updated_at: "2026-11-30T15:20:16.000Z"
+    },
+    {
+      id: "wu-1795801689866-vi97g",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-27",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-27T17:48:09.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-27T17:48:10.000Z",
+      updated_at: "2026-11-27T17:48:10.000Z"
+    },
+    {
+      id: "wu-1795800106291-81uzt",
+      user_id: "user-abbas",
+      work_date: "2026-11-27",
+      tasks_completed: "Today, we are waiting for new task assignments. Once we receive the tasks, we will start working on them and give our best to complete them on time.",
+      project_details: "Full Stack Development",
+      accomplishments: "Today, we are waiting for new task assignments. Once we receive the tasks, we will start working on them and give our best to complete them on time.",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-27T17:21:46.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-27T17:21:47.000Z",
+      updated_at: "2026-11-27T17:21:47.000Z"
+    },
+    {
+      id: "wu-1795792919887-dtfrc",
+      user_id: "user-sumaiya",
+      work_date: "2026-11-27",
+      tasks_completed: "Marked attendance",
+      project_details: "Attendance system",
+      accomplishments: "Marked attendance",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-27T15:21:59.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-27T15:22:01.000Z",
+      updated_at: "2026-11-27T15:22:01.000Z"
+    },
+    {
+      id: "wu-1795715588453-pfi3j",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-26",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-26T17:53:08.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-26T17:53:08.000Z",
+      updated_at: "2026-11-26T17:53:09.000Z"
+    },
+    {
+      id: "wu-1795709106546-u1ob7",
+      user_id: "user-abbas",
+      work_date: "2026-11-26",
+      tasks_completed: "We are waiting for tasks once we received our project we will do our best in sha allah",
+      project_details: "Full Stack Development",
+      accomplishments: "We are waiting for tasks once we received our project we will do our best in sha allah",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-26T16:05:06.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-26T16:05:07.000Z",
+      updated_at: "2026-11-26T16:05:07.000Z"
+    },
+    {
+      id: "wu-1795630824265-anfxg",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-25",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-25T18:20:24.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-25T18:20:25.000Z",
+      updated_at: "2026-11-25T18:20:25.000Z"
+    },
+    {
+      id: "wu-1795626209391-auvho",
+      user_id: "user-abbas",
+      work_date: "2026-11-25",
+      tasks_completed: "I'm currently waiting for tasks. Once I receive them, I'll complete the work and share my EOD update. InshaAllah",
+      project_details: "Full Stack Development",
+      accomplishments: "I'm currently waiting for tasks. Once I receive them, I'll complete the work and share my EOD update. InshaAllah",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-25T17:03:29.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-25T17:03:30.000Z",
+      updated_at: "2026-11-25T17:03:30.000Z"
+    },
+    {
+      id: "wu-1795623038327-91eb2",
+      user_id: "user-sumaiya",
+      work_date: "2026-11-25",
+      tasks_completed: "- marked attendance",
+      project_details: "Attendance system",
+      accomplishments: "- marked attendance",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-25T16:10:38.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-25T16:10:39.000Z",
+      updated_at: "2026-11-25T16:10:39.000Z"
+    },
+    {
+      id: "wu-1795542482052-kw1wk",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-24",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-24T17:48:02.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-24T17:48:03.000Z",
+      updated_at: "2026-11-24T17:48:03.000Z"
+    },
+    {
+      id: "wu-1795540419583-rcohd",
+      user_id: "user-abbas",
+      work_date: "2026-11-24",
+      tasks_completed: "Alhamdulillah, today there were no tasks assigned. I remained available and am waiting for further tasks and instructions.\n\nInshaAllah, I'll continue contributing once tasks are assigned.",
+      project_details: "Full stack development",
+      accomplishments: "Alhamdulillah, today there were no tasks assigned. I remained available and am waiting for further tasks and instructions.\n\nInshaAllah, I'll continue contributing once tasks are assigned.",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-24T17:13:39.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-24T17:13:40.000Z",
+      updated_at: "2026-11-24T17:13:40.000Z"
+    },
+    {
+      id: "wu-1795538151403-ayd6x",
+      user_id: "user-sumaiya",
+      work_date: "2026-11-24",
+      tasks_completed: "-  marked attendance\n- contacted candidate for hiring process.",
+      project_details: "HR operations",
+      accomplishments: "-  marked attendance\n- contacted candidate for hiring process.",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-24T16:35:51.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-24T16:35:52.000Z",
+      updated_at: "2026-11-24T16:35:52.000Z"
+    },
+    {
+      id: "wu-1795536858223-euwoy",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-11-24",
+      tasks_completed: "Didn't receive any task waiting to assign a new task",
+      project_details: "General Operations & Tasks",
+      accomplishments: "Didn't receive any task waiting to assign a new task",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-24T16:14:18.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-24T16:14:19.000Z",
+      updated_at: "2026-11-24T16:14:19.000Z"
+    },
+    {
+      id: "wu-1795458274396-cgn30",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-11-23",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-23T18:24:34.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-23T18:24:35.000Z",
+      updated_at: "2026-11-23T18:24:35.000Z"
+    },
+    {
+      id: "wu-1795455556098-92l2b",
+      user_id: "user-sumaiya",
+      work_date: "2026-11-23",
+      tasks_completed: "- attendance marked\n- Reached out to applicants for hiring process",
+      project_details: "HR OPERATION S",
+      accomplishments: "- attendance marked\n- Reached out to applicants for hiring process",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-11-23T17:39:16.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-23T17:39:18.000Z",
+      updated_at: "2026-11-23T17:39:18.000Z"
+    },
+    {
+      id: "wu-1795454189421-q9081",
       user_id: "user-maleeha",
-      work_date: "2026-11-03",
-      tasks_completed: "Done:\n- Created the app icon and splash screen from the Buildrex logo and added them to the Capacitor project\n- Generated the Android assets, synced, rebuilt, and tested on the phone (working)\n- Back button test: the app closes from inner pages because page changes don't create browser history\n\nPending:\n- Fix the back button in the website code\n- Build the signed APK to share with the company",
-      project_details: "BUILDREX Attendance (Android app)",
-      accomplishments: "Done:\n- Created the app icon and splash screen from the Buildrex logo and added them to the Capacitor project\n- Generated the Android assets, synced, rebuilt, and tested on the phone (working)\n- Back button test: the app closes from inner pages because page changes don't create browser history\n\nPending:\n- Fix the back button in the website code\n- Build the signed APK to share with the company",
-      blockers: "",
-      next_day_plan: "",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-11-03T15:46:20.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-11-03T15:46:21.000Z",
-      updated_at: "2026-11-03T15:46:21.000Z"
-    },
-    {
-      id: "wu-1793720664122-uea47",
-      user_id: "user-abbas",
-      work_date: "2026-11-03",
-      tasks_completed: "1. Fixed password persistence and database sync.\n2. Updated team credentials and admin login access.\n3. Enhanced profile security with password visibility and auto session refresh.\n4. Corrected and separated user records in TiDB Cloud.\n5. Successfully rebuilt, tested (0 TypeScript errors), and deployed updates to GitHub, Vercel, and Render.",
-      project_details: "full stack development",
-      accomplishments: "1. Fixed password persistence and database sync.\n2. Updated team credentials and admin login access.\n3. Enhanced profile security with password visibility and auto session refresh.\n4. Corrected and separated user records in TiDB Cloud.\n5. Successfully rebuilt, tested (0 TypeScript errors), and deployed updates to GitHub, Vercel, and Render.",
-      blockers: "",
-      next_day_plan: "",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-11-03T15:44:24.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-11-03T15:44:25.000Z",
-      updated_at: "2026-11-03T15:44:25.000Z"
-    },
-    {
-      id: "wu-1793710052147-x586y",
-      user_id: "user-sumaiya",
-      work_date: "2026-11-03",
-      tasks_completed: "- Marked attendance & updated yesterday's absentee records.\n- posted a job vacancy for the sales position on linkedln.",
-      project_details: "Attendance system",
-      accomplishments: "- Marked attendance & updated yesterday's absentee records.\n- posted a job vacancy for the sales position on linkedln.",
-      blockers: "",
-      next_day_plan: "",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-11-03T12:47:32.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-11-03T12:47:33.000Z",
-      updated_at: "2026-11-03T12:47:33.000Z"
-    },
-    {
-      id: "wu-1793642776373-1w41p",
-      user_id: "user-1793454603321-5yvc",
-      work_date: "2026-11-02",
-      tasks_completed: "COLLECTED EOD",
-      project_details: "EOD Reporting",
-      accomplishments: "COLLECTED EOD",
-      blockers: "",
-      next_day_plan: "",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: null,
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-11-02T18:06:17.000Z",
-      updated_at: "2026-11-02T18:06:27.000Z"
-    },
-    {
-      id: "wu-1793630469374-quoea",
-      user_id: "user-sumaiya",
-      work_date: "2026-11-02",
-      tasks_completed: "- Marked the attendance in the sheet.\n- Updated the respective deparment-wise sheet for the month of november.",
-      project_details: "Attendance system",
-      accomplishments: "- Marked the attendance in the sheet.\n- Updated the respective deparment-wise sheet for the month of november.",
-      blockers: "",
-      next_day_plan: "",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-11-02T14:41:09.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-11-02T14:41:11.000Z",
-      updated_at: "2026-11-02T14:41:11.000Z"
-    },
-    {
-      id: "wu-1793524052560-1mhvt",
-      user_id: "user-1793454603321-5yvc",
-      work_date: "2026-11-01",
-      tasks_completed: "collected EOD\nVshsjajanak\nHajajajam",
-      project_details: "EOD REPORT",
-      accomplishments: "collected EOD\nVshsjajanak\nHajajajam",
-      blockers: "",
-      next_day_plan: "",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-11-01T09:07:32.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-11-01T09:07:34.000Z",
-      updated_at: "2026-11-01T09:07:34.000Z"
-    },
-    {
-      id: "wu-1793339600133-mgsmn",
-      user_id: "user-abbas",
-      work_date: "2026-10-30",
-      tasks_completed: "uwe iuheaf ouih eoihoieiva oi evoij oiqe uoiqe",
+      work_date: "2026-11-23",
+      tasks_completed: "EOD Update \u{1F4CB}\n\n\u2705 Built the 3D Supermarket demo (walk through aisles, pick items into the trolley, \u20B9 prices, 5% GST, checkout)\n\u2705 Fixed the trolley bug and made it work on mobile and desktop\n\u2705 Uploaded to GitHub and deployed on Vercel\n\n\u{1F310} Live demo: https://supermarket-3d-seven.vercel.app\n\nNext: improve realism and polish based on the team's feedback.",
       project_details: "Development",
-      accomplishments: "uwe iuheaf ouih eoihoieiva oi evoij oiqe uoiqe",
+      accomplishments: "EOD Update \u{1F4CB}\n\n\u2705 Built the 3D Supermarket demo (walk through aisles, pick items into the trolley, \u20B9 prices, 5% GST, checkout)\n\u2705 Fixed the trolley bug and made it work on mobile and desktop\n\u2705 Uploaded to GitHub and deployed on Vercel\n\n\u{1F310} Live demo: https://supermarket-3d-seven.vercel.app\n\nNext: improve realism and polish based on the team's feedback.",
       blockers: "",
       next_day_plan: "",
       hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-30T05:53:20.000Z",
-      reviewed_by: "user-admin-master",
-      review_comment: "Excellent work today, Mohammed. The tasks on Development are clear, well-structured, and demonstrate strong adherence to engineering standards. Keep up the great velocity!",
-      reviewed_at: "2026-10-30T05:54:42.000Z",
-      created_at: "2026-10-30T05:53:18.000Z",
-      updated_at: "2026-10-30T05:54:39.000Z"
+      status: "submitted",
+      submitted_at: "2026-11-23T17:16:41.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-23T17:16:29.000Z",
+      updated_at: "2026-11-23T17:16:42.000Z"
     },
     {
-      id: "wu-1793288192942-azeez",
-      user_id: "user-azeez",
-      work_date: "2026-10-29",
-      tasks_completed: "Updated media content and prepared communication assets for BUILDREX launch",
-      project_details: "Media & Communications",
-      accomplishments: "Delivered scheduled promotional content and verified branding assets",
-      blockers: "None",
-      next_day_plan: "Coordinate cross-department media announcements",
+      id: "wu-1795451436529-63mq0",
+      user_id: "user-abbas",
+      work_date: "2026-11-23",
+      tasks_completed: "Alhamdulillah, today I worked on modifying the BUILDREX Attendance Website, identifying and fixing several glitches and improving its overall functionality.\n\nWill continue testing and debugging to ensure everything works smoothly, InshaAllah.",
+      project_details: "Full Stack Development",
+      accomplishments: "Alhamdulillah, today I worked on modifying the BUILDREX Attendance Website, identifying and fixing several glitches and improving its overall functionality.\n\nWill continue testing and debugging to ensure everything works smoothly, InshaAllah.",
+      blockers: "",
+      next_day_plan: "",
       hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-29T14:15:00.000Z",
-      reviewed_by: "user-admin-master",
-      review_comment: "Well done Azeez, media communication aligns with release roadmap.",
-      reviewed_at: "2026-10-29T15:38:34.000Z",
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
+      status: "submitted",
+      submitted_at: "2026-11-23T16:30:36.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-23T16:30:39.000Z",
+      updated_at: "2026-11-23T16:30:39.000Z"
+    },
+    {
+      id: "wu-1795247664577-61zeh",
+      user_id: "user-aysha",
+      work_date: "2026-11-21",
+      tasks_completed: "- Tested the official website.\n- Added buildrex.co.in domain with another Netlify account.\n- Conducted minor user testing.\n- Added Netlify DNS\n- Informed team lead about the work completion.",
+      project_details: "Development, Testing / QA, Bug Fixes, UI / Frontend, Domain, DNS Configuration",
+      accomplishments: "- Tested the official website.\n- Added buildrex.co.in domain with another Netlify account.\n- Conducted minor user testing.\n- Added Netlify DNS\n- Informed team lead about the work completion.",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 4,
+      status: "submitted",
+      submitted_at: "2026-11-21T07:54:24.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-21T07:54:25.000Z",
+      updated_at: "2026-11-21T07:54:25.000Z"
+    },
+    {
+      id: "wu-1795191049810-32j2i",
+      user_id: "user-abbas",
+      work_date: "2026-11-20",
+      tasks_completed: "Today's Progress:\n- Alhamdulillah, successfully set up Antigravity on my system.\n\n\nAlhamdulillah for today's progress. Looking forward to making further improvements!",
+      project_details: "Development",
+      accomplishments: "Today's Progress:\n- Alhamdulillah, successfully set up Antigravity on my system.\n\n\nAlhamdulillah for today's progress. Looking forward to making further improvements!",
+      blockers: "",
+      next_day_plan: "Tomorrow's Plan - InshaAllah, I'll work on debugging and resolving the issues in the BUILDREX Attendance Management Website.",
+      hours_spent: 4,
+      status: "submitted",
+      submitted_at: "2026-11-20T16:10:49.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-11-20T16:10:50.000Z",
+      updated_at: "2026-11-20T16:10:50.000Z"
     },
     {
       id: "wu-1793288192941-a2pxc",
@@ -72945,1965 +73495,29 @@ var buildrex_default = {
       reviewed_by: "user-admin-master",
       review_comment: "Excellent work today, Mohammed. The tasks on Development are clear, well-structured, and demonstrate strong adherence to engineering standards. Keep up the great velocity!",
       reviewed_at: "2026-10-29T15:38:34.000Z",
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
+      created_at: "2026-11-20T16:02:11.000Z",
+      updated_at: "2026-11-20T16:02:11.000Z"
     },
     {
-      id: "wu-1793106437015-9zy5o",
-      user_id: "user-abbas",
-      work_date: "2026-10-27",
-      tasks_completed: "Completed API testing for attendance module, fixed bug in login validation",
-      project_details: "BUILDREX Smart Attendance System",
-      accomplishments: "All CRUD APIs verified working",
+      id: "wu-1793288192942-azeez",
+      user_id: "user-azeez",
+      work_date: "2026-10-29",
+      tasks_completed: "Updated media content and prepared communication assets for BUILDREX launch",
+      project_details: "Media & Communications",
+      accomplishments: "Delivered scheduled promotional content and verified branding assets",
       blockers: "None",
-      next_day_plan: "Work on leave request module",
+      next_day_plan: "Coordinate cross-department media announcements",
       hours_spent: 8,
       status: "reviewed",
-      submitted_at: "2026-10-27T13:07:17.000Z",
+      submitted_at: "2026-10-29T14:15:00.000Z",
       reviewed_by: "user-admin-master",
-      review_comment: "Excellent work on the attendance module",
-      reviewed_at: "2026-10-28T13:35:11.000Z",
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-1792856772339-w304g",
-      user_id: "user-abbas",
-      work_date: "2026-10-24",
-      tasks_completed: "- Engineered key components for UI / Frontend",
-      project_details: "UI / Frontend",
-      accomplishments: "Successfully delivered planned milestones with full regression validation for UI / Frontend.",
-      blockers: "No active blockers. Execution progressing within sprint timelines.",
-      next_day_plan: "- Continue feature delivery and automated testing for UI / Frontend\n- Conduct peer code review and sync with project lead",
-      hours_spent: 4,
-      status: "submitted",
-      submitted_at: "2026-10-24T15:46:12.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-azeez-2026-10-22",
-      user_id: "user-azeez",
-      work_date: "2026-10-22",
-      tasks_completed: "- Conducted code review for sprint #14 pull requests\n- Designed and deployed the hackathon registration flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-sahil-2026-10-22",
-      user_id: "user-sahil",
-      work_date: "2026-10-22",
-      tasks_completed: "- Configured CI/CD pipeline for staging environment\n- Reviewed and onboarded 3 new campus ambassadors\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-ashfaq-2026-10-22",
-      user_id: "user-ashfaq",
-      work_date: "2026-10-22",
-      tasks_completed: "- Fixed critical bug in user authentication flow\n- Developed mobile-responsive layouts for event pages\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-fareed-2026-10-22",
-      user_id: "user-fareed",
-      work_date: "2026-10-22",
-      tasks_completed: "- Updated social media content calendar and scheduled posts\n- Configured CI/CD pipeline for staging environment\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-sumaiya-2026-10-22",
-      user_id: "user-sumaiya",
-      work_date: "2026-10-22",
-      tasks_completed: "- Implemented responsive UI components for the dashboard module\n- Conducted code review for sprint #14 pull requests\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-zafeera-2026-10-22",
-      user_id: "user-zafeera",
-      work_date: "2026-10-22",
-      tasks_completed: "- Designed and deployed the hackathon registration flow\n- Updated social media content calendar and scheduled posts\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-mushrath-2026-10-22",
-      user_id: "user-mushrath",
-      work_date: "2026-10-22",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-maleeha-2026-10-22",
-      user_id: "user-maleeha",
-      work_date: "2026-10-22",
-      tasks_completed: "- Built API endpoints for attendance tracking module\n- Created video content for upcoming hackathon promotion\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-abbas-2026-10-22",
-      user_id: "user-abbas",
-      work_date: "2026-10-22",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-admin-master-2026-10-22",
-      user_id: "user-admin-master",
-      work_date: "2026-10-22",
-      tasks_completed: "- Conducted code review for sprint #14 pull requests\n- Designed and deployed the hackathon registration flow\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-aysha-2026-10-22",
-      user_id: "user-aysha",
-      work_date: "2026-10-22",
-      tasks_completed: "- Created video content for upcoming hackathon promotion\n- Fixed critical bug in user authentication flow\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-immanuel-2026-10-22",
-      user_id: "user-immanuel",
-      work_date: "2026-10-22",
-      tasks_completed: "- Reviewed and onboarded 3 new campus ambassadors\n- Prepared quarterly financial report and budget analysis\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-22T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-azeez-2026-10-21",
-      user_id: "user-azeez",
-      work_date: "2026-10-21",
-      tasks_completed: "- Designed and deployed the hackathon registration flow\n- Updated social media content calendar and scheduled posts\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-sahil-2026-10-21",
-      user_id: "user-sahil",
-      work_date: "2026-10-21",
-      tasks_completed: "- Reviewed and onboarded 3 new campus ambassadors\n- Prepared quarterly financial report and budget analysis\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-immanuel-2026-10-21",
-      user_id: "user-immanuel",
-      work_date: "2026-10-21",
-      tasks_completed: "- Prepared quarterly financial report and budget analysis\n- Built API endpoints for attendance tracking module\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-aysha-2026-10-21",
-      user_id: "user-aysha",
-      work_date: "2026-10-21",
-      tasks_completed: "- Fixed critical bug in user authentication flow\n- Developed mobile-responsive layouts for event pages\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-admin-master-2026-10-21",
-      user_id: "user-admin-master",
-      work_date: "2026-10-21",
-      tasks_completed: "- Designed and deployed the hackathon registration flow\n- Updated social media content calendar and scheduled posts\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-sumaiya-2026-10-21",
-      user_id: "user-sumaiya",
-      work_date: "2026-10-21",
-      tasks_completed: "- Conducted code review for sprint #14 pull requests\n- Designed and deployed the hackathon registration flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-maleeha-2026-10-21",
-      user_id: "user-maleeha",
-      work_date: "2026-10-21",
-      tasks_completed: "- Created video content for upcoming hackathon promotion\n- Fixed critical bug in user authentication flow\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-abbas-2026-10-21",
-      user_id: "user-abbas",
-      work_date: "2026-10-21",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-zafeera-2026-10-21",
-      user_id: "user-zafeera",
-      work_date: "2026-10-21",
-      tasks_completed: "- Updated social media content calendar and scheduled posts\n- Configured CI/CD pipeline for staging environment\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-mushrath-2026-10-21",
-      user_id: "user-mushrath",
-      work_date: "2026-10-21",
-      tasks_completed: "- Implemented responsive UI components for the dashboard module\n- Conducted code review for sprint #14 pull requests\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-ashfaq-2026-10-21",
-      user_id: "user-ashfaq",
-      work_date: "2026-10-21",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-fareed-2026-10-21",
-      user_id: "user-fareed",
-      work_date: "2026-10-21",
-      tasks_completed: "- Configured CI/CD pipeline for staging environment\n- Reviewed and onboarded 3 new campus ambassadors\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-21T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-zafeera-2026-10-20",
-      user_id: "user-zafeera",
-      work_date: "2026-10-20",
-      tasks_completed: "- Configured CI/CD pipeline for staging environment\n- Reviewed and onboarded 3 new campus ambassadors\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-maleeha-2026-10-20",
-      user_id: "user-maleeha",
-      work_date: "2026-10-20",
-      tasks_completed: "- Fixed critical bug in user authentication flow\n- Developed mobile-responsive layouts for event pages\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-mushrath-2026-10-20",
-      user_id: "user-mushrath",
-      work_date: "2026-10-20",
-      tasks_completed: "- Conducted code review for sprint #14 pull requests\n- Designed and deployed the hackathon registration flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-fareed-2026-10-20",
-      user_id: "user-fareed",
-      work_date: "2026-10-20",
-      tasks_completed: "- Reviewed and onboarded 3 new campus ambassadors\n- Prepared quarterly financial report and budget analysis\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-abbas-2026-10-20",
-      user_id: "user-abbas",
-      work_date: "2026-10-20",
-      tasks_completed: "- Implemented responsive UI components for the dashboard module\n- Conducted code review for sprint #14 pull requests\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-azeez-2026-10-20",
-      user_id: "user-azeez",
-      work_date: "2026-10-20",
-      tasks_completed: "- Updated social media content calendar and scheduled posts\n- Configured CI/CD pipeline for staging environment\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-sahil-2026-10-20",
-      user_id: "user-sahil",
-      work_date: "2026-10-20",
-      tasks_completed: "- Prepared quarterly financial report and budget analysis\n- Built API endpoints for attendance tracking module\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-immanuel-2026-10-20",
-      user_id: "user-immanuel",
-      work_date: "2026-10-20",
-      tasks_completed: "- Built API endpoints for attendance tracking module\n- Created video content for upcoming hackathon promotion\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-aysha-2026-10-20",
-      user_id: "user-aysha",
-      work_date: "2026-10-20",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 9,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-admin-master-2026-10-20",
-      user_id: "user-admin-master",
-      work_date: "2026-10-20",
-      tasks_completed: "- Updated social media content calendar and scheduled posts\n- Configured CI/CD pipeline for staging environment\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 7,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-sumaiya-2026-10-20",
-      user_id: "user-sumaiya",
-      work_date: "2026-10-20",
-      tasks_completed: "- Designed and deployed the hackathon registration flow\n- Updated social media content calendar and scheduled posts\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-ashfaq-2026-10-20",
-      user_id: "user-ashfaq",
-      work_date: "2026-10-20",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 8,
-      status: "submitted",
-      submitted_at: "2026-10-20T12:00:00.000Z",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-maleeha-2026-10-19",
-      user_id: "user-maleeha",
-      work_date: "2026-10-19",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sumaiya-2026-10-19",
-      user_id: "user-sumaiya",
-      work_date: "2026-10-19",
-      tasks_completed: "- Updated social media content calendar and scheduled posts\n- Configured CI/CD pipeline for staging environment\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-admin-master-2026-10-19",
-      user_id: "user-admin-master",
-      work_date: "2026-10-19",
-      tasks_completed: "- Configured CI/CD pipeline for staging environment\n- Reviewed and onboarded 3 new campus ambassadors\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-aysha-2026-10-19",
-      user_id: "user-aysha",
-      work_date: "2026-10-19",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sahil-2026-10-19",
-      user_id: "user-sahil",
-      work_date: "2026-10-19",
-      tasks_completed: "- Built API endpoints for attendance tracking module\n- Created video content for upcoming hackathon promotion\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-ashfaq-2026-10-19",
-      user_id: "user-ashfaq",
-      work_date: "2026-10-19",
-      tasks_completed: "- Implemented responsive UI components for the dashboard module\n- Conducted code review for sprint #14 pull requests\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-fareed-2026-10-19",
-      user_id: "user-fareed",
-      work_date: "2026-10-19",
-      tasks_completed: "- Prepared quarterly financial report and budget analysis\n- Built API endpoints for attendance tracking module\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-mushrath-2026-10-19",
-      user_id: "user-mushrath",
-      work_date: "2026-10-19",
-      tasks_completed: "- Designed and deployed the hackathon registration flow\n- Updated social media content calendar and scheduled posts\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-azeez-2026-10-19",
-      user_id: "user-azeez",
-      work_date: "2026-10-19",
-      tasks_completed: "- Configured CI/CD pipeline for staging environment\n- Reviewed and onboarded 3 new campus ambassadors\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-abbas-2026-10-19",
-      user_id: "user-abbas",
-      work_date: "2026-10-19",
-      tasks_completed: "- Conducted code review for sprint #14 pull requests\n- Designed and deployed the hackathon registration flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-immanuel-2026-10-19",
-      user_id: "user-immanuel",
-      work_date: "2026-10-19",
-      tasks_completed: "- Created video content for upcoming hackathon promotion\n- Fixed critical bug in user authentication flow\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-zafeera-2026-10-19",
-      user_id: "user-zafeera",
-      work_date: "2026-10-19",
-      tasks_completed: "- Reviewed and onboarded 3 new campus ambassadors\n- Prepared quarterly financial report and budget analysis\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-19T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-17T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:14.000Z",
-      updated_at: "2026-10-30T05:40:14.000Z"
-    },
-    {
-      id: "wu-user-mushrath-2026-10-16",
-      user_id: "user-mushrath",
-      work_date: "2026-10-16",
-      tasks_completed: "- Reviewed and onboarded 3 new campus ambassadors\n- Prepared quarterly financial report and budget analysis\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-maleeha-2026-10-16",
-      user_id: "user-maleeha",
-      work_date: "2026-10-16",
-      tasks_completed: "- Conducted code review for sprint #14 pull requests\n- Designed and deployed the hackathon registration flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-zafeera-2026-10-16",
-      user_id: "user-zafeera",
-      work_date: "2026-10-16",
-      tasks_completed: "- Created video content for upcoming hackathon promotion\n- Fixed critical bug in user authentication flow\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-abbas-2026-10-16",
-      user_id: "user-abbas",
-      work_date: "2026-10-16",
-      tasks_completed: "- Configured CI/CD pipeline for staging environment\n- Reviewed and onboarded 3 new campus ambassadors\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sumaiya-2026-10-16",
-      user_id: "user-sumaiya",
-      work_date: "2026-10-16",
-      tasks_completed: "- Prepared quarterly financial report and budget analysis\n- Built API endpoints for attendance tracking module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-fareed-2026-10-16",
-      user_id: "user-fareed",
-      work_date: "2026-10-16",
-      tasks_completed: "- Fixed critical bug in user authentication flow\n- Developed mobile-responsive layouts for event pages\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-admin-master-2026-10-16",
-      user_id: "user-admin-master",
-      work_date: "2026-10-16",
-      tasks_completed: "- Built API endpoints for attendance tracking module\n- Created video content for upcoming hackathon promotion\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sahil-2026-10-16",
-      user_id: "user-sahil",
-      work_date: "2026-10-16",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-immanuel-2026-10-16",
-      user_id: "user-immanuel",
-      work_date: "2026-10-16",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-ashfaq-2026-10-16",
-      user_id: "user-ashfaq",
-      work_date: "2026-10-16",
-      tasks_completed: "- Updated social media content calendar and scheduled posts\n- Configured CI/CD pipeline for staging environment\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-azeez-2026-10-16",
-      user_id: "user-azeez",
-      work_date: "2026-10-16",
-      tasks_completed: "- Built API endpoints for attendance tracking module\n- Created video content for upcoming hackathon promotion\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-aysha-2026-10-16",
-      user_id: "user-aysha",
-      work_date: "2026-10-16",
-      tasks_completed: "- Designed and deployed the hackathon registration flow\n- Updated social media content calendar and scheduled posts\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-16T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-14T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sumaiya-2026-10-15",
-      user_id: "user-sumaiya",
-      work_date: "2026-10-15",
-      tasks_completed: "- Built API endpoints for attendance tracking module\n- Created video content for upcoming hackathon promotion\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-mushrath-2026-10-15",
-      user_id: "user-mushrath",
-      work_date: "2026-10-15",
-      tasks_completed: "- Prepared quarterly financial report and budget analysis\n- Built API endpoints for attendance tracking module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-abbas-2026-10-15",
-      user_id: "user-abbas",
-      work_date: "2026-10-15",
-      tasks_completed: "- Reviewed and onboarded 3 new campus ambassadors\n- Prepared quarterly financial report and budget analysis\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-fareed-2026-10-15",
-      user_id: "user-fareed",
-      work_date: "2026-10-15",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-maleeha-2026-10-15",
-      user_id: "user-maleeha",
-      work_date: "2026-10-15",
-      tasks_completed: "- Designed and deployed the hackathon registration flow\n- Updated social media content calendar and scheduled posts\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-zafeera-2026-10-15",
-      user_id: "user-zafeera",
-      work_date: "2026-10-15",
-      tasks_completed: "- Fixed critical bug in user authentication flow\n- Developed mobile-responsive layouts for event pages\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-admin-master-2026-10-15",
-      user_id: "user-admin-master",
-      work_date: "2026-10-15",
-      tasks_completed: "- Created video content for upcoming hackathon promotion\n- Fixed critical bug in user authentication flow\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-immanuel-2026-10-15",
-      user_id: "user-immanuel",
-      work_date: "2026-10-15",
-      tasks_completed: "- Implemented responsive UI components for the dashboard module\n- Conducted code review for sprint #14 pull requests\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-azeez-2026-10-15",
-      user_id: "user-azeez",
-      work_date: "2026-10-15",
-      tasks_completed: "- Created video content for upcoming hackathon promotion\n- Fixed critical bug in user authentication flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-aysha-2026-10-15",
-      user_id: "user-aysha",
-      work_date: "2026-10-15",
-      tasks_completed: "- Updated social media content calendar and scheduled posts\n- Configured CI/CD pipeline for staging environment\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sahil-2026-10-15",
-      user_id: "user-sahil",
-      work_date: "2026-10-15",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-ashfaq-2026-10-15",
-      user_id: "user-ashfaq",
-      work_date: "2026-10-15",
-      tasks_completed: "- Configured CI/CD pipeline for staging environment\n- Reviewed and onboarded 3 new campus ambassadors\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-15T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-13T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-mushrath-2026-10-14",
-      user_id: "user-mushrath",
-      work_date: "2026-10-14",
-      tasks_completed: "- Built API endpoints for attendance tracking module\n- Created video content for upcoming hackathon promotion\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sumaiya-2026-10-14",
-      user_id: "user-sumaiya",
-      work_date: "2026-10-14",
-      tasks_completed: "- Created video content for upcoming hackathon promotion\n- Fixed critical bug in user authentication flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-aysha-2026-10-14",
-      user_id: "user-aysha",
-      work_date: "2026-10-14",
-      tasks_completed: "- Configured CI/CD pipeline for staging environment\n- Reviewed and onboarded 3 new campus ambassadors\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-abbas-2026-10-14",
-      user_id: "user-abbas",
-      work_date: "2026-10-14",
-      tasks_completed: "- Prepared quarterly financial report and budget analysis\n- Built API endpoints for attendance tracking module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-maleeha-2026-10-14",
-      user_id: "user-maleeha",
-      work_date: "2026-10-14",
-      tasks_completed: "- Updated social media content calendar and scheduled posts\n- Configured CI/CD pipeline for staging environment\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-azeez-2026-10-14",
-      user_id: "user-azeez",
-      work_date: "2026-10-14",
-      tasks_completed: "- Fixed critical bug in user authentication flow\n- Developed mobile-responsive layouts for event pages\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-zafeera-2026-10-14",
-      user_id: "user-zafeera",
-      work_date: "2026-10-14",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-fareed-2026-10-14",
-      user_id: "user-fareed",
-      work_date: "2026-10-14",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-admin-master-2026-10-14",
-      user_id: "user-admin-master",
-      work_date: "2026-10-14",
-      tasks_completed: "- Fixed critical bug in user authentication flow\n- Developed mobile-responsive layouts for event pages\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sahil-2026-10-14",
-      user_id: "user-sahil",
-      work_date: "2026-10-14",
-      tasks_completed: "- Implemented responsive UI components for the dashboard module\n- Conducted code review for sprint #14 pull requests\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-immanuel-2026-10-14",
-      user_id: "user-immanuel",
-      work_date: "2026-10-14",
-      tasks_completed: "- Conducted code review for sprint #14 pull requests\n- Designed and deployed the hackathon registration flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-ashfaq-2026-10-14",
-      user_id: "user-ashfaq",
-      work_date: "2026-10-14",
-      tasks_completed: "- Reviewed and onboarded 3 new campus ambassadors\n- Prepared quarterly financial report and budget analysis\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-14T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-12T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-admin-master-2026-10-13",
-      user_id: "user-admin-master",
-      work_date: "2026-10-13",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "Waiting on design assets from external vendor",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-13T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-11T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-abbas-2026-10-13",
-      user_id: "user-abbas",
-      work_date: "2026-10-13",
-      tasks_completed: "- Built API endpoints for attendance tracking module\n- Created video content for upcoming hackathon promotion\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "Waiting on design assets from external vendor",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-13T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-11T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-aysha-2026-10-13",
-      user_id: "user-aysha",
-      work_date: "2026-10-13",
-      tasks_completed: "- Reviewed and onboarded 3 new campus ambassadors\n- Prepared quarterly financial report and budget analysis\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "Waiting on design assets from external vendor",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-13T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-11T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-azeez-2026-10-13",
-      user_id: "user-azeez",
-      work_date: "2026-10-13",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "Waiting on design assets from external vendor",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-13T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-11T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-maleeha-2026-10-13",
-      user_id: "user-maleeha",
-      work_date: "2026-10-13",
-      tasks_completed: "- Configured CI/CD pipeline for staging environment\n- Reviewed and onboarded 3 new campus ambassadors\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "Waiting on design assets from external vendor",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-13T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-11T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-mushrath-2026-10-13",
-      user_id: "user-mushrath",
-      work_date: "2026-10-13",
-      tasks_completed: "- Created video content for upcoming hackathon promotion\n- Fixed critical bug in user authentication flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "Waiting on design assets from external vendor",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-13T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-11T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-immanuel-2026-10-13",
-      user_id: "user-immanuel",
-      work_date: "2026-10-13",
-      tasks_completed: "- Designed and deployed the hackathon registration flow\n- Updated social media content calendar and scheduled posts\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "Waiting on design assets from external vendor",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-13T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-11T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-zafeera-2026-10-13",
-      user_id: "user-zafeera",
-      work_date: "2026-10-13",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "Waiting on design assets from external vendor",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-13T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-11T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sahil-2026-10-13",
-      user_id: "user-sahil",
-      work_date: "2026-10-13",
-      tasks_completed: "- Conducted code review for sprint #14 pull requests\n- Designed and deployed the hackathon registration flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "Waiting on design assets from external vendor",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-13T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-11T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-admin-master-2026-10-12",
-      user_id: "user-admin-master",
-      work_date: "2026-10-12",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-azeez-2026-10-12",
-      user_id: "user-azeez",
-      work_date: "2026-10-12",
-      tasks_completed: "- Organized team standup and sprint planning session\n- Implemented responsive UI components for the dashboard module\n- Attended team sync meeting",
-      project_details: "Campus Outreach Campaign",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Social Media Automation tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sahil-2026-10-12",
-      user_id: "user-sahil",
-      work_date: "2026-10-12",
-      tasks_completed: "- Designed and deployed the hackathon registration flow\n- Updated social media content calendar and scheduled posts\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-zafeera-2026-10-12",
-      user_id: "user-zafeera",
-      work_date: "2026-10-12",
-      tasks_completed: "- Implemented responsive UI components for the dashboard module\n- Conducted code review for sprint #14 pull requests\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-immanuel-2026-10-12",
-      user_id: "user-immanuel",
-      work_date: "2026-10-12",
-      tasks_completed: "- Updated social media content calendar and scheduled posts\n- Configured CI/CD pipeline for staging environment\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-maleeha-2026-10-12",
-      user_id: "user-maleeha",
-      work_date: "2026-10-12",
-      tasks_completed: "- Reviewed and onboarded 3 new campus ambassadors\n- Prepared quarterly financial report and budget analysis\n- Attended team sync meeting",
-      project_details: "Social Media Automation",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Finance Dashboard tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-fareed-2026-10-12",
-      user_id: "user-fareed",
-      work_date: "2026-10-12",
-      tasks_completed: "- Conducted code review for sprint #14 pull requests\n- Designed and deployed the hackathon registration flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-aysha-2026-10-12",
-      user_id: "user-aysha",
-      work_date: "2026-10-12",
-      tasks_completed: "- Prepared quarterly financial report and budget analysis\n- Built API endpoints for attendance tracking module\n- Attended team sync meeting",
-      project_details: "Finance Dashboard",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with HR Onboarding System tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-sumaiya-2026-10-12",
-      user_id: "user-sumaiya",
-      work_date: "2026-10-12",
-      tasks_completed: "- Developed mobile-responsive layouts for event pages\n- Organized team standup and sprint planning session\n- Attended team sync meeting",
-      project_details: "Hackathon Portal v2.0",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Campus Outreach Campaign tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-mushrath-2026-10-12",
-      user_id: "user-mushrath",
-      work_date: "2026-10-12",
-      tasks_completed: "- Fixed critical bug in user authentication flow\n- Developed mobile-responsive layouts for event pages\n- Attended team sync meeting",
-      project_details: "BUILDREX Core Platform",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Hackathon Portal v2.0 tasks",
-      hours_spent: 7,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-ashfaq-2026-10-12",
-      user_id: "user-ashfaq",
-      work_date: "2026-10-12",
-      tasks_completed: "- Built API endpoints for attendance tracking module\n- Created video content for upcoming hackathon promotion\n- Attended team sync meeting",
-      project_details: "HR Onboarding System",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with Ambassador Management Portal tasks",
-      hours_spent: 9,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
-    },
-    {
-      id: "wu-user-abbas-2026-10-12",
-      user_id: "user-abbas",
-      work_date: "2026-10-12",
-      tasks_completed: "- Created video content for upcoming hackathon promotion\n- Fixed critical bug in user authentication flow\n- Attended team sync meeting",
-      project_details: "Ambassador Management Portal",
-      accomplishments: "Completed all planned deliverables on schedule",
-      blockers: "None",
-      next_day_plan: "Continue with BUILDREX Core Platform tasks",
-      hours_spent: 8,
-      status: "reviewed",
-      submitted_at: "2026-10-12T12:00:00.000Z",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Good progress. Keep up the momentum.",
-      reviewed_at: "2026-10-10T22:15:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z",
-      updated_at: "2026-10-30T05:40:15.000Z"
+      review_comment: "Well done Azeez, media communication aligns with release roadmap.",
+      reviewed_at: "2026-10-29T15:38:34.000Z",
+      created_at: "2026-11-20T16:02:11.000Z",
+      updated_at: "2026-11-20T16:02:11.000Z"
     }
   ],
   leave_requests: [
-    {
-      id: "leave-1793788770098-tnokf",
-      user_id: "user-abbas",
-      leave_type: "casual",
-      start_date: "2026-12-10",
-      end_date: "2026-12-10",
-      days_count: 1,
-      reason: "Attending college annual technical symposium",
-      status: "approved",
-      reviewed_by: "user-admin-master",
-      review_comment: "Approved. Enjoy the symposium.",
-      reviewed_at: "2026-11-04T10:39:30.000Z",
-      created_at: "2026-11-04T10:39:26.000Z"
-    },
-    {
-      id: "leave-1793788484956-cebfv",
-      user_id: "user-abbas",
-      leave_type: "casual",
-      start_date: "2026-11-20",
-      end_date: "2026-11-21",
-      days_count: 2,
-      reason: "Attending college annual technical symposium",
-      status: "approved",
-      reviewed_by: "user-admin-master",
-      review_comment: "Approved. Enjoy the symposium.",
-      reviewed_at: "2026-11-04T10:34:45.000Z",
-      created_at: "2026-11-04T10:34:41.000Z"
-    },
     {
       id: "leave-1",
       user_id: "user-maleeha",
@@ -74916,7 +73530,7 @@ var buildrex_default = {
       reviewed_by: null,
       review_comment: null,
       reviewed_at: null,
-      created_at: "2026-10-30T05:40:15.000Z"
+      created_at: "2026-11-20T16:02:12.000Z"
     },
     {
       id: "leave-1792856828269-6eck4",
@@ -74930,7 +73544,7 @@ var buildrex_default = {
       reviewed_by: "user-admin-master",
       review_comment: "sure",
       reviewed_at: "2026-10-23T12:18:49.000Z",
-      created_at: "2026-10-30T05:40:15.000Z"
+      created_at: "2026-11-20T16:02:12.000Z"
     },
     {
       id: "leave-1793106451032-4livt",
@@ -74944,7 +73558,7 @@ var buildrex_default = {
       reviewed_by: "user-admin-master",
       review_comment: "Approved. Enjoy the family function.",
       reviewed_at: "2026-10-27T07:54:09.000Z",
-      created_at: "2026-10-30T05:40:15.000Z"
+      created_at: "2026-11-20T16:02:12.000Z"
     },
     {
       id: "leave-1793288234562-4ekv0",
@@ -74958,7 +73572,7 @@ var buildrex_default = {
       reviewed_by: "user-admin-master",
       review_comment: "sure",
       reviewed_at: "2026-10-29T15:39:00.000Z",
-      created_at: "2026-10-30T05:40:15.000Z"
+      created_at: "2026-11-20T16:02:12.000Z"
     },
     {
       id: "leave-2",
@@ -74972,7 +73586,7 @@ var buildrex_default = {
       reviewed_by: "user-ehsaan",
       review_comment: "Approved. Please ensure hackathon tasks are delegated.",
       reviewed_at: "2026-10-21T18:05:35.000Z",
-      created_at: "2026-10-30T05:40:15.000Z"
+      created_at: "2026-11-20T16:02:12.000Z"
     },
     {
       id: "leave-3",
@@ -74986,51 +73600,37 @@ var buildrex_default = {
       reviewed_by: null,
       review_comment: null,
       reviewed_at: null,
-      created_at: "2026-10-30T05:40:15.000Z"
+      created_at: "2026-11-20T16:02:12.000Z"
+    },
+    {
+      id: "leave-abbas-nov17-19-2026",
+      user_id: "user-abbas",
+      leave_type: "casual",
+      start_date: "2026-11-17",
+      end_date: "2026-11-19",
+      days_count: 3,
+      reason: "Personal leave",
+      status: "approved",
+      reviewed_by: "user-admin-master",
+      review_comment: "Approved.",
+      reviewed_at: "2026-11-17T09:00:00.000Z",
+      created_at: "2026-11-16T18:00:00.000Z"
     }
   ],
   attendance_corrections: [
     {
-      id: "corr-1793788770847-znqvn",
-      user_id: "user-abbas",
-      attendance_id: "manual-entry",
-      work_date: "2026-11-01",
-      requested_check_in: "2026-11-01T09:00:00.000Z",
-      requested_check_out: "2026-11-01T18:00:00.000Z",
-      reason: "Forgot to click check-in due to urgent project onboarding call",
+      id: "corr-1",
+      user_id: "user-ameen",
+      attendance_id: "att-user-ameen-sample",
+      work_date: "2026-10-15",
+      requested_check_in: "2026-10-15T03:28:00.000Z",
+      requested_check_out: "2026-10-15T12:40:00.000Z",
+      reason: "Forgot to check out \u2014 was in a media editing session until late",
       status: "pending",
       reviewed_by: null,
       review_comment: null,
       reviewed_at: null,
-      created_at: "2026-11-04T10:39:27.000Z"
-    },
-    {
-      id: "corr-1793788693196-ye3fl",
-      user_id: "user-abbas",
-      attendance_id: "manual-entry",
-      work_date: "2026-11-01",
-      requested_check_in: "2026-11-01T09:00:00.000Z",
-      requested_check_out: "2026-11-01T18:00:00.000Z",
-      reason: "Forgot to click check-in due to urgent project onboarding call",
-      status: "pending",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-11-04T10:38:09.000Z"
-    },
-    {
-      id: "corr-1793711336133-47h1o",
-      user_id: "user-zafeera",
-      attendance_id: "att-1793621788686-g17h9",
-      work_date: "2026-11-02",
-      requested_check_in: "2026-11-02T12:16:00.000Z",
-      requested_check_out: "2026-11-02T16:30:00.000Z",
-      reason: "I stopped and i guess it didn't make any change",
-      status: "pending",
-      reviewed_by: null,
-      review_comment: null,
-      reviewed_at: null,
-      created_at: "2026-11-03T13:08:58.000Z"
+      created_at: "2026-11-20T16:02:12.000Z"
     },
     {
       id: "corr-1793107449870-dho25",
@@ -75044,1039 +73644,744 @@ var buildrex_default = {
       reviewed_by: "user-admin-master",
       review_comment: "Verified with manager and approved.",
       reviewed_at: "2026-10-27T07:54:09.000Z",
-      created_at: "2026-10-30T05:40:15.000Z"
+      created_at: "2026-11-20T16:02:12.000Z"
     }
   ],
   notifications: [
     {
-      id: "notif-1793788770050-p7z2",
-      user_id: "user-admin-master",
-      title: "Daily Work Update Submitted",
-      message: "Mohammed Abbas R Y submitted daily work report for 2026-11-04.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-04 10:39:28"
-    },
-    {
-      id: "notif-1793788771090-mewf",
-      user_id: "user-admin-master",
-      title: "Attendance Correction Submitted",
-      message: "Mohammed Abbas R Y submitted a correction for 2026-11-01.",
-      type: "warning",
-      read_at: null,
-      link: "/admin/approvals",
-      created_at: "2026-11-04 10:39:28"
-    },
-    {
-      id: "notif-1793788770449-r2w4",
-      user_id: "user-admin-master",
-      title: "New Leave Request",
-      message: "Mohammed Abbas R Y requested 1 day(s) casual leave (2026-12-10 to 2026-12-10).",
-      type: "info",
-      read_at: null,
-      link: "/admin/approvals",
-      created_at: "2026-11-04 10:39:28"
-    },
-    {
-      id: "notif-1793788771098-i1j5",
-      user_id: "user-emad",
-      title: "Attendance Correction Submitted",
-      message: "Mohammed Abbas R Y submitted a correction for 2026-11-01.",
-      type: "warning",
-      read_at: null,
-      link: "/admin/approvals",
-      created_at: "2026-11-04 10:39:28"
-    },
-    {
-      id: "notif-1793788769574-lejm",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "N FAREEDUDDEEN checked out. Recorded duration: 0.0 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-04 10:39:28"
-    },
-    {
-      id: "notif-1793788769566-epph",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "N FAREEDUDDEEN checked out. Recorded duration: 0.0 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-04 10:39:28"
-    },
-    {
-      id: "notif-1793788769240-frvo",
+      id: "notif-1796128973570-b0qk",
       user_id: "user-admin-master",
       title: "Attendance Clock-In",
-      message: "N FAREEDUDDEEN checked in for 2026-11-04 (Late Arrival).",
+      message: "SAFFIYA HARMEEN checked in for 2026-12-01 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-04 10:39:28"
+      created_at: "2026-12-01 12:45:06"
     },
     {
-      id: "notif-1793788769248-5325",
-      user_id: "user-emad",
-      title: "Attendance Clock-In",
-      message: "N FAREEDUDDEEN checked in for 2026-11-04 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-04 10:39:28"
-    },
-    {
-      id: "notif-1793788770457-nuva",
-      user_id: "user-emad",
-      title: "New Leave Request",
-      message: "Mohammed Abbas R Y requested 1 day(s) casual leave (2026-12-10 to 2026-12-10).",
-      type: "info",
-      read_at: null,
-      link: "/admin/approvals",
-      created_at: "2026-11-04 10:39:28"
-    },
-    {
-      id: "notif-1793788770063-0tx0",
-      user_id: "user-emad",
+      id: "notif-1796063386081-99gg",
+      user_id: "user-admin-master",
       title: "Daily Work Update Submitted",
-      message: "Mohammed Abbas R Y submitted daily work report for 2026-11-04.",
+      message: "Asma sakeena submitted daily work report for 2026-11-30.",
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-04 10:39:28"
+      created_at: "2026-11-30 18:30:42"
     },
     {
-      id: "notif-1793788770833-5vrl",
-      user_id: "user-abbas",
-      title: "Leave Request Approved",
-      message: "Your leave request for 2026-12-10 to 2026-12-10 has been approved. Note: Approved. Enjoy the symposium.",
-      type: "success",
-      read_at: null,
-      link: "/leave-requests",
-      created_at: "2026-11-04 10:39:28"
-    },
-    {
-      id: "notif-1793786221645-knqo",
+      id: "notif-1796063441459-be7m",
       user_id: "user-admin-master",
       title: "Attendance Clock-Out",
-      message: "N FAREEDUDDEEN checked out. Recorded duration: 0.0 hrs.",
+      message: "Asma sakeena checked out. Recorded duration: 0.0 hrs.",
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-04 09:57:04"
+      created_at: "2026-11-30 18:30:42"
     },
     {
-      id: "notif-1793786221652-hndz",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "N FAREEDUDDEEN checked out. Recorded duration: 0.0 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-04 09:57:04"
-    },
-    {
-      id: "notif-1793786190064-2t0m",
+      id: "notif-1796063407889-qedl",
       user_id: "user-admin-master",
       title: "Attendance Clock-In",
-      message: "N FAREEDUDDEEN checked in for 2026-11-04 (Late Arrival).",
+      message: "Asma sakeena checked in for 2026-12-01 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-04 09:56:33"
+      created_at: "2026-11-30 18:30:42"
     },
     {
-      id: "notif-1793786190067-x6ks",
+      id: "notif-1796043911537-f2jc",
       user_id: "user-emad",
       title: "Attendance Clock-In",
-      message: "N FAREEDUDDEEN checked in for 2026-11-04 (Late Arrival).",
+      message: "Mohammed Abbas R Y checked in for 2026-11-30 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-04 09:56:33"
+      created_at: "2026-11-30 13:05:47"
     },
     {
-      id: "notif-1793772966093-xelk",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Asmath Sakeena checked out. Recorded duration: 69.1 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-04 06:17:25"
-    },
-    {
-      id: "notif-1793729596526-41yy",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Asmath Sakeena checked out. Recorded duration: 3.7 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 18:14:33"
-    },
-    {
-      id: "notif-1793729491951-gzgv",
-      user_id: "user-admin-master",
-      title: "Daily Work Update Submitted",
-      message: "Asmath Sakeena submitted daily work report for 2026-11-03.",
-      type: "info",
-      read_at: "2026-11-04 08:29:09",
-      link: "/admin/work-updates",
-      created_at: "2026-11-03 18:13:04"
-    },
-    {
-      id: "notif-1793720914431-erdo",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "Maleeha Affaf checked out. Recorded duration: 6.1 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 15:49:02"
-    },
-    {
-      id: "notif-1793720914427-se36",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Maleeha Affaf checked out. Recorded duration: 6.1 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 15:49:02"
-    },
-    {
-      id: "notif-1793720847515-8toj",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "Maleeha Affaf checked out. Recorded duration: 6.1 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 15:48:45"
-    },
-    {
-      id: "notif-1793720847511-tj60",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Maleeha Affaf checked out. Recorded duration: 6.1 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 15:48:45"
-    },
-    {
-      id: "notif-1793720784251-2t26",
-      user_id: "user-emad",
-      title: "Daily Work Update Submitted",
-      message: "Maleeha Affaf submitted daily work report for 2026-11-03.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-03 15:47:33"
-    },
-    {
-      id: "notif-1793720784247-bfxw",
-      user_id: "user-admin-master",
-      title: "Daily Work Update Submitted",
-      message: "Maleeha Affaf submitted daily work report for 2026-11-03.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-03 15:47:33"
-    },
-    {
-      id: "notif-1793720687024-o1lt",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 9.4 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 15:45:30"
-    },
-    {
-      id: "notif-1793720687027-doy6",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 9.4 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 15:45:30"
-    },
-    {
-      id: "notif-1793720668246-2us0",
-      user_id: "user-emad",
-      title: "Daily Work Update Submitted",
-      message: "Mohammed Abbas R Y submitted daily work report for 2026-11-03.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-03 15:44:37"
-    },
-    {
-      id: "notif-1793720668242-ovb9",
-      user_id: "user-admin-master",
-      title: "Daily Work Update Submitted",
-      message: "Mohammed Abbas R Y submitted daily work report for 2026-11-03.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-03 15:44:37"
-    },
-    {
-      id: "notif-1793717547135-y6j4",
+      id: "notif-1796043911540-26w9",
       user_id: "user-admin-master",
       title: "Attendance Clock-In",
-      message: "M.Mushrath Taj checked in for 2026-11-03 (Late Arrival).",
+      message: "Mohammed Abbas R Y checked in for 2026-11-30 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-03 14:53:24"
+      created_at: "2026-11-30 13:05:47"
     },
     {
-      id: "notif-1793717547138-a4jq",
+      id: "notif-1796015074971-97js",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Asma sakeena checked in for 2026-11-30 (On Time).",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-30 05:04:37"
+    },
+    {
+      id: "notif-1795871380480-fvzd",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "SAFFIYA HARMEEN checked out. Recorded duration: 1.4 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-28 13:10:04"
+    },
+    {
+      id: "notif-1795866305775-x9sb",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "SAFFIYA HARMEEN checked in for 2026-11-28 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-28 11:46:32"
+    },
+    {
+      id: "notif-1795802618105-lyem",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Asma sakeena checked out. Recorded duration: 12.3 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-27 18:09:25"
+    },
+    {
+      id: "notif-1795801748540-40yb",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Asma sakeena checked out. Recorded duration: 12.1 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-27 17:49:32"
+    },
+    {
+      id: "notif-1795801690840-vrvz",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Asma sakeena submitted daily work report for 2026-11-27.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-27 17:48:37"
+    },
+    {
+      id: "notif-1795715591833-jemv",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Asma sakeena submitted daily work report for 2026-11-26.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-26 17:53:25"
+    },
+    {
+      id: "notif-1795709029044-gy5i",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 2.9 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-26 16:04:42"
+    },
+    {
+      id: "notif-1795709029042-foi3",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 2.9 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-26 16:04:42"
+    },
+    {
+      id: "notif-1795707775865-vmdf",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-11-26 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-26 15:43:12"
+    },
+    {
+      id: "notif-1795707775867-utmt",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-11-26 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-26 15:43:12"
+    },
+    {
+      id: "notif-1795626210381-y8f1",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Mohammed Abbas R Y submitted daily work report for 2026-11-25.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-25 17:04:18"
+    },
+    {
+      id: "notif-1795626210379-lhfe",
+      user_id: "user-emad",
+      title: "Daily Work Update Submitted",
+      message: "Mohammed Abbas R Y submitted daily work report for 2026-11-25.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-25 17:04:18"
+    },
+    {
+      id: "notif-1795608940022-1qfd",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "SAFFIYA HARMEEN checked in for 2026-11-25 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-25 12:16:06"
+    },
+    {
+      id: "notif-1795542483120-slpl",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Asma sakeena submitted daily work report for 2026-11-24.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-24 17:48:24"
+    },
+    {
+      id: "notif-1795540427941-pems",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 3.6 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24 17:22:26"
+    },
+    {
+      id: "notif-1795540427940-onm8",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 3.6 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24 17:22:26"
+    },
+    {
+      id: "notif-1795528160744-7mqo",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Sumaiya J checked in for 2026-11-24 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24 13:51:17"
+    },
+    {
+      id: "notif-1795528160745-ygz2",
+      user_id: "user-ehsaan",
+      title: "Attendance Clock-In",
+      message: "Sumaiya J checked in for 2026-11-24 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24 13:51:17"
+    },
+    {
+      id: "notif-1795528154746-0w2d",
+      user_id: "user-ehsaan",
+      title: "Attendance Clock-In",
+      message: "Sumaiya J checked in for 2026-11-24 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24 13:50:03"
+    },
+    {
+      id: "notif-1795528154744-c0nk",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Sumaiya J checked in for 2026-11-24 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24 13:50:03"
+    },
+    {
+      id: "notif-1795527248149-yfd7",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-11-24 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24 13:34:31"
+    },
+    {
+      id: "notif-1795527248144-ltyo",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-11-24 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24 13:34:31"
+    },
+    {
+      id: "notif-1795511217397-kirl",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "SAFFIYA HARMEEN checked in for 2026-11-24 (On Time).",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24 09:07:20"
+    },
+    {
+      id: "notif-1795455570994-ipg5",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Sumaiya J checked out. Recorded duration: 2.7 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 17:41:33"
+    },
+    {
+      id: "notif-1795455570995-1xgg",
+      user_id: "user-ehsaan",
+      title: "Attendance Clock-Out",
+      message: "Sumaiya J checked out. Recorded duration: 2.7 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 17:41:33"
+    },
+    {
+      id: "notif-1795455558149-ro8x",
+      user_id: "user-ehsaan",
+      title: "Daily Work Update Submitted",
+      message: "Sumaiya J submitted daily work report for 2026-11-23.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-23 17:39:25"
+    },
+    {
+      id: "notif-1795455558147-araw",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Sumaiya J submitted daily work report for 2026-11-23.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-23 17:39:25"
+    },
+    {
+      id: "notif-1795454197532-bxm5",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Maleeha Affaf submitted daily work report for 2026-11-23.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-23 17:16:42"
+    },
+    {
+      id: "notif-1795454194074-2jqn",
+      user_id: "user-emad",
+      title: "Daily Work Update Submitted",
+      message: "Maleeha Affaf submitted daily work report for 2026-11-23.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-23 17:16:42"
+    },
+    {
+      id: "notif-1795454197531-ab37",
+      user_id: "user-emad",
+      title: "Daily Work Update Submitted",
+      message: "Maleeha Affaf submitted daily work report for 2026-11-23.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-23 17:16:42"
+    },
+    {
+      id: "notif-1795454194075-ou5y",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Maleeha Affaf submitted daily work report for 2026-11-23.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-23 17:16:42"
+    },
+    {
+      id: "notif-1795454163101-eglg",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Maleeha Affaf checked out. Recorded duration: 3.7 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 17:16:30"
+    },
+    {
+      id: "notif-1795454163100-2r2f",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Maleeha Affaf checked out. Recorded duration: 3.7 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 17:16:30"
+    },
+    {
+      id: "notif-1795451451806-dv3u",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 3.1 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 16:38:36"
+    },
+    {
+      id: "notif-1795451451805-db1k",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 3.1 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 16:38:36"
+    },
+    {
+      id: "notif-1795450777352-wxob",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Asma sakeena checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 16:19:44"
+    },
+    {
+      id: "notif-1795446378598-z2nk",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "A Afra Fameena checked out. Recorded duration: 1.2 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 15:29:03"
+    },
+    {
+      id: "notif-1795446378599-qdkg",
+      user_id: "user-ehsaan",
+      title: "Attendance Clock-Out",
+      message: "A Afra Fameena checked out. Recorded duration: 1.2 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 15:29:03"
+    },
+    {
+      id: "notif-1795447236708-j61t",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Aysha Anam K checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 15:29:03"
+    },
+    {
+      id: "notif-1795447236709-dey9",
       user_id: "user-sahil",
       title: "Attendance Clock-In",
-      message: "M.Mushrath Taj checked in for 2026-11-03 (Late Arrival).",
+      message: "Aysha Anam K checked in for 2026-11-23 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-03 14:53:24"
+      created_at: "2026-11-23 15:29:03"
     },
     {
-      id: "notif-1793716605751-3j0s",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Asmath Sakeena checked in for 2026-11-03 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 14:39:41"
-    },
-    {
-      id: "notif-1793716511462-9o89",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Saffiya Harmeen checked in for 2026-11-03 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 14:35:31"
-    },
-    {
-      id: "notif-1793716220930-wubq",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Asmath Sakeena checked in for 2026-11-03 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 14:30:51"
-    },
-    {
-      id: "notif-1793711264230-5hnr",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Zafeera checked in for 2026-11-03 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 13:08:12"
-    },
-    {
-      id: "notif-1793711264234-w65r",
+      id: "notif-1795445792004-49ib",
       user_id: "user-ehsaan",
       title: "Attendance Clock-In",
-      message: "Zafeera checked in for 2026-11-03 (Late Arrival).",
+      message: "Sumaiya J checked in for 2026-11-23 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-03 13:08:12"
+      created_at: "2026-11-23 14:58:49"
     },
     {
-      id: "notif-1793710694554-fpby",
+      id: "notif-1795445792003-sygv",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Sumaiya J checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 14:58:49"
+    },
+    {
+      id: "notif-1795442000566-zw3a",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "A Afra Fameena checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:53:40"
+    },
+    {
+      id: "notif-1795442000567-r7cw",
+      user_id: "user-ehsaan",
+      title: "Attendance Clock-In",
+      message: "A Afra Fameena checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:53:40"
+    },
+    {
+      id: "notif-1795440941355-59te",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:35:54"
+    },
+    {
+      id: "notif-1795440941352-iw2c",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:35:54"
+    },
+    {
+      id: "notif-1795440810390-dend",
       user_id: "user-admin-master",
       title: "Attendance Clock-Out",
-      message: "Sumaiya J checked out. Recorded duration: 4.1 hrs.",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.4 hrs.",
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-03 12:58:39"
+      created_at: "2026-11-23 13:33:37"
     },
     {
-      id: "notif-1793710694557-qewx",
-      user_id: "user-ehsaan",
+      id: "notif-1795440810398-j6vr",
+      user_id: "user-emad",
       title: "Attendance Clock-Out",
-      message: "Sumaiya J checked out. Recorded duration: 4.1 hrs.",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.4 hrs.",
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-03 12:58:39"
+      created_at: "2026-11-23 13:33:37"
     },
     {
-      id: "notif-1793710239718-1vz1",
-      user_id: "user-ehsaan",
-      title: "Attendance Clock-Out",
-      message: "Sumaiya J checked out. Recorded duration: 4.0 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 12:53:04"
-    },
-    {
-      id: "notif-1793710239715-hv2x",
+      id: "notif-1795440330438-k3yz",
       user_id: "user-admin-master",
       title: "Attendance Clock-Out",
-      message: "Sumaiya J checked out. Recorded duration: 4.0 hrs.",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.2 hrs.",
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-03 12:53:04"
+      created_at: "2026-11-23 13:27:00"
     },
     {
-      id: "notif-1793710056079-v0cr",
-      user_id: "user-ehsaan",
+      id: "notif-1795440366802-7wi0",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Mohammed Abbas R Y checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:27:00"
+    },
+    {
+      id: "notif-1795440366808-l99y",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Mohammed Abbas R Y checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:27:00"
+    },
+    {
+      id: "notif-1795440330442-6sqj",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.2 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:27:00"
+    },
+    {
+      id: "notif-1795440344434-5alk",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.3 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:26:00"
+    },
+    {
+      id: "notif-1795440344430-4cqm",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.3 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:26:00"
+    },
+    {
+      id: "notif-1795440348942-7zje",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Mohammed Abbas R Y checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:26:00"
+    },
+    {
+      id: "notif-1795440348940-hiro",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Mohammed Abbas R Y checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23 13:26:00"
+    },
+    {
+      id: "notif-1795265286788-98mw",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "SAFFIYA HARMEEN checked in for 2026-11-21 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-21 12:48:32"
+    },
+    {
+      id: "notif-1795247665529-xv95",
+      user_id: "user-sahil",
       title: "Daily Work Update Submitted",
-      message: "Sumaiya J submitted daily work report for 2026-11-03.",
+      message: "Aysha Anam K submitted daily work report for 2026-11-21.",
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-03 12:49:55"
+      created_at: "2026-11-21 07:55:04"
     },
     {
-      id: "notif-1793710056077-lm3a",
+      id: "notif-1795247665526-hkx6",
       user_id: "user-admin-master",
       title: "Daily Work Update Submitted",
-      message: "Sumaiya J submitted daily work report for 2026-11-03.",
+      message: "Aysha Anam K submitted daily work report for 2026-11-21.",
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-03 12:49:55"
+      created_at: "2026-11-21 07:55:04"
     },
     {
-      id: "notif-1793695902209-k12r",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Sumaiya J checked in for 2026-11-03 (On Time).",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 08:52:45"
-    },
-    {
-      id: "notif-1793695902212-ygjv",
-      user_id: "user-ehsaan",
-      title: "Attendance Clock-In",
-      message: "Sumaiya J checked in for 2026-11-03 (On Time).",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 08:52:45"
-    },
-    {
-      id: "notif-1793686824499-jkie",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-11-03 (On Time).",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 06:25:59"
-    },
-    {
-      id: "notif-1793686824497-leez",
-      user_id: "user-emad",
-      title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-11-03 (On Time).",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-03 06:25:59"
-    },
-    {
-      id: "notif-1793641973804-mvme",
+      id: "notif-1795247442522-r7dc",
       user_id: "user-admin-master",
       title: "Attendance Clock-Out",
-      message: "G Mohamed Ehsaan checked out. Recorded duration: 14.9 hrs.",
+      message: "Aysha Anam K checked out. Recorded duration: 0.4 hrs.",
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-02 17:53:08"
+      created_at: "2026-11-21 07:51:06"
     },
     {
-      id: "notif-1793638867186-3hmj",
-      user_id: "user-emad",
+      id: "notif-1795247442525-z1e1",
+      user_id: "user-sahil",
       title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 4.1 hrs.",
+      message: "Aysha Anam K checked out. Recorded duration: 0.4 hrs.",
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-02 17:01:19"
+      created_at: "2026-11-21 07:51:06"
     },
     {
-      id: "notif-1793638867189-t09u",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 4.1 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-02 17:01:19"
-    },
-    {
-      id: "notif-1793633120313-gjli",
+      id: "notif-1795246109039-j8j2",
       user_id: "user-admin-master",
       title: "Attendance Clock-In",
-      message: "SAFFIYA HARMEEN checked in for 2026-11-02 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-02 15:26:48"
-    },
-    {
-      id: "notif-1793632039054-l2az",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Asmath Sakeena checked out. Recorded duration: 0.9 hrs.",
+      message: "Aysha Anam K checked in for 2026-11-21 (On Time).",
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-02 15:19:17"
+      created_at: "2026-11-21 07:30:01"
     },
     {
-      id: "notif-1793630619896-a2qm",
-      user_id: "user-ehsaan",
-      title: "Attendance Clock-Out",
-      message: "Sumaiya J checked out. Recorded duration: 1.3 hrs.",
+      id: "notif-1795246109042-u3m3",
+      user_id: "user-sahil",
+      title: "Attendance Clock-In",
+      message: "Aysha Anam K checked in for 2026-11-21 (On Time).",
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-02 14:44:03"
+      created_at: "2026-11-21 07:30:01"
     },
     {
-      id: "notif-1793630619891-u9yi",
+      id: "notif-1795198965151-je2r",
       user_id: "user-admin-master",
       title: "Attendance Clock-Out",
-      message: "Sumaiya J checked out. Recorded duration: 1.3 hrs.",
-      type: "info",
-      read_at: "2026-11-02 14:46:17",
-      link: "/admin/attendance",
-      created_at: "2026-11-02 14:44:03"
-    },
-    {
-      id: "notif-1793630473941-4z68",
-      user_id: "user-ehsaan",
-      title: "Daily Work Update Submitted",
-      message: "Sumaiya J submitted daily work report for 2026-11-02.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-02 14:41:37"
-    },
-    {
-      id: "notif-1793630473936-da6o",
-      user_id: "user-admin-master",
-      title: "Daily Work Update Submitted",
-      message: "Sumaiya J submitted daily work report for 2026-11-02.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-02 14:41:37"
-    },
-    {
-      id: "notif-1793626940469-7xhv",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Maleeha Affaf checked out. Recorded duration: 9.0 hrs.",
+      message: "SAFFIYA HARMEEN checked out. Recorded duration: 1.8 hrs.",
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-02 14:41:12"
+      created_at: "2026-11-20 18:24:49"
     },
     {
-      id: "notif-1793626940465-xxxp",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "Maleeha Affaf checked out. Recorded duration: 9.0 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-02 14:41:12"
-    },
-    {
-      id: "notif-1793628929186-u176",
+      id: "notif-1795192625909-efcq",
       user_id: "user-admin-master",
       title: "Attendance Clock-In",
-      message: "Asmath Sakeena checked in for 2026-11-02 (Late Arrival).",
+      message: "SAFFIYA HARMEEN checked in for 2026-11-20 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-02 14:16:55"
+      created_at: "2026-11-20 16:38:50"
     },
     {
-      id: "notif-1793626921948-q9my",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "Maleeha Affaf checked out. Recorded duration: 9.0 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-02 13:42:49"
-    },
-    {
-      id: "notif-1793626921952-f3sw",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Maleeha Affaf checked out. Recorded duration: 9.0 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-02 13:42:49"
-    },
-    {
-      id: "notif-1793624198245-ac9h",
-      user_id: "user-emad",
-      title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-11-02 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-02 12:57:08"
-    },
-    {
-      id: "notif-1793624198248-f9r9",
+      id: "notif-1795192619498-vmoi",
       user_id: "user-admin-master",
       title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-11-02 (Late Arrival).",
+      message: "SAFFIYA HARMEEN checked in for 2026-11-20 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-02 12:57:08"
-    },
-    {
-      id: "notif-1793621792522-sni7",
-      user_id: "user-ehsaan",
-      title: "Attendance Clock-In",
-      message: "Zafeera checked in for 2026-11-02 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-02 12:16:51"
-    },
-    {
-      id: "notif-1793621792518-xuji",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Zafeera checked in for 2026-11-02 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-02 12:16:51"
-    },
-    {
-      id: "notif-1793524146630-tf4i",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Asmath Sakeena checked in for 2026-11-01 (On Time).",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-01 09:11:17"
-    },
-    {
-      id: "notif-1793524056140-jzid",
-      user_id: "user-admin-master",
-      title: "Daily Work Update Submitted",
-      message: "Asmath Sakeena submitted daily work report for 2026-11-01.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-01 09:09:07"
-    },
-    {
-      id: "notif-1793341219934-f6bw",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 1.7 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 06:20:22"
-    },
-    {
-      id: "notif-1793341219929-cz6i",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 1.7 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 06:20:22"
-    },
-    {
-      id: "notif-1793339682210-d7bp",
-      user_id: "user-abbas",
-      title: "Work Update Reviewed",
-      message: "Your work update for 2026-10-30 was approved and marked Reviewed.",
-      type: "success",
-      read_at: null,
-      link: "/work-updates",
-      created_at: "2026-10-30 05:54:41"
-    },
-    {
-      id: "notif-1793339600150-ulne",
-      user_id: "user-admin-master",
-      title: "Daily Work Update Submitted",
-      message: "Mohammed Abbas R Y submitted daily work report for 2026-10-30.",
-      type: "info",
-      read_at: "2026-10-30 05:53:58",
-      link: "/admin/work-updates",
-      created_at: "2026-10-30 05:53:20"
-    },
-    {
-      id: "notif-1793339600143-yzjs",
-      user_id: "user-emad",
-      title: "Daily Work Update Submitted",
-      message: "Mohammed Abbas R Y submitted daily work report for 2026-10-30.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-10-30 05:53:20"
-    },
-    {
-      id: "notif-1792856828277-73go",
-      user_id: "user-admin-master",
-      title: "New Leave Request",
-      message: "Mohammed Abbas R Y requested 2 day(s) emergency leave (2026-10-25 to 2026-10-26).",
-      type: "info",
-      read_at: null,
-      link: "/admin/leave-requests",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793107449878-49kl",
-      user_id: "user-admin-master",
-      title: "Attendance Correction Submitted",
-      message: "Mohammed Abbas R Y submitted a correction for 2026-10-26.",
-      type: "warning",
-      read_at: null,
-      link: "/admin/leave-requests",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-oct29-leave-abbas",
-      user_id: "user-admin-master",
-      title: "New Leave Request",
-      message: "Mohammed Abbas R Y requested 1 day(s) emergency leave (2026-10-29 to 2026-10-29).",
-      type: "info",
-      read_at: "2026-10-29 15:39:00",
-      link: "/admin/approvals",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793107449640-a0j9",
-      user_id: "user-abbas",
-      title: "Work Update Reviewed",
-      message: "Your work update for 2026-10-27 was approved and marked Reviewed.",
-      type: "success",
-      read_at: null,
-      link: "/work-updates",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1",
-      user_id: "user-ehsaan",
-      title: "New Leave Request",
-      message: "Maleeha Affaf (BRX-INT-15) submitted a Sick Leave request for Oct 22-23.",
-      type: "info",
-      read_at: null,
-      link: "/admin/leave-requests",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793194567455-joc1",
-      user_id: "user-ehsaan",
-      title: "Attendance Clock-In",
-      message: "Muhammad Ameen J checked in for 2026-10-28 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793109979238-1la9",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Muhammad Ameen J checked in for 2026-10-27 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-3",
-      user_id: "user-abbas",
-      title: "Welcome to BUILDREX Portal",
-      message: "Your attendance & work management profile is active. Submit your daily report by 6:00 PM.",
-      type: "info",
-      read_at: null,
-      link: "/dashboard",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-2",
-      user_id: "user-ehsaan",
-      title: "Attendance Correction Pending",
-      message: "Muhammad Ameen J (BRX-INT-14) requested an attendance correction for Oct 15.",
-      type: "warning",
-      read_at: null,
-      link: "/admin/leave-requests",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-4",
-      user_id: "user-emad",
-      title: "New Leave Request",
-      message: "Mohammed Abbas R Y (BRX-INT-18) submitted a Casual Leave request for Oct 28.",
-      type: "info",
-      read_at: null,
-      link: "/admin/leave-requests",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793194567441-ig65",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Muhammad Ameen J checked in for 2026-10-28 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793111433973-yzzj",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "A Afra Fameena checked out. Recorded duration: 0.5 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793194511433-7cjs",
-      user_id: "user-abbas",
-      title: "Work Update Reviewed",
-      message: "Your work update for 2026-10-27 was approved and marked Reviewed.",
-      type: "success",
-      read_at: "2026-10-28 13:38:53",
-      link: "/work-updates",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793106451038-vwjy",
-      user_id: "user-admin-master",
-      title: "New Leave Request",
-      message: "Mohammed Abbas R Y requested 2 day(s) casual leave (2026-11-03 to 2026-11-04).",
-      type: "info",
-      read_at: null,
-      link: "/admin/leave-requests",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1792856929969-c5ap",
-      user_id: "user-abbas",
-      title: "Leave Request Approved",
-      message: "Your leave request for 2026-10-25 to 2026-10-26 has been approved. Note: sure",
-      type: "success",
-      read_at: null,
-      link: "/leave-requests",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793107449705-pe4h",
-      user_id: "user-abbas",
-      title: "Leave Request Approved",
-      message: "Your leave request for 2026-11-03 to 2026-11-04 has been approved. Note: Approved. Enjoy the family function.",
-      type: "success",
-      read_at: null,
-      link: "/leave-requests",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793194625840-eu1m",
-      user_id: "user-emad",
-      title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-10-28 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793194625816-tq9a",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-10-28 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-oct29-wu-abbas",
-      user_id: "user-admin-master",
-      title: "Daily Work Update Submitted",
-      message: "Mohammed Abbas R Y submitted daily work report for 2026-10-29.",
-      type: "info",
-      read_at: "2026-10-29 15:38:00",
-      link: "/admin/work-updates",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793107449923-rpdd",
-      user_id: "user-abbas",
-      title: "Attendance Correction Approved",
-      message: "Your correction request for 2026-10-26 was approved. (Verified with manager and approved.)",
-      type: "success",
-      read_at: null,
-      link: "/my-attendance",
-      created_at: "2026-10-30 05:40:16"
-    },
-    {
-      id: "notif-1793335220641-at89",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-10-30 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 04:40:18"
-    },
-    {
-      id: "notif-1793335220632-ficj",
-      user_id: "user-emad",
-      title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-10-30 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-10-30 04:40:18"
+      created_at: "2026-11-20 16:37:27"
     }
   ],
   audit_logs: [
     {
-      id: "audit-1793788771107-at9po",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "CREATE_CORRECTION_REQUEST",
-      entity_type: "ATTENDANCE_CORRECTION",
-      entity_id: "corr-1793788770847-znqvn",
-      details: {
-        requested_check_in: "2026-11-01T09:00:00.000Z",
-        requested_check_out: "2026-11-01T18:00:00.000Z",
-        work_date: "2026-11-01"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:39:29"
-    },
-    {
-      id: "audit-1793788770838-0xcuf",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "APPROVE_LEAVE_REQUEST",
-      entity_type: "LEAVE_REQUEST",
-      entity_id: "leave-1793788770098-tnokf",
-      details: {
-        review_comment: "Approved. Enjoy the symposium.",
-        status: "approved",
-        target_user: "user-abbas"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:39:29"
-    },
-    {
-      id: "audit-1793788770468-h3xx5",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "CREATE_LEAVE_REQUEST",
-      entity_type: "LEAVE_REQUEST",
-      entity_id: "leave-1793788770098-tnokf",
-      details: {
-        days: 1,
-        end_date: "2026-12-10",
-        leave_type: "casual",
-        start_date: "2026-12-10"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:39:29"
-    },
-    {
-      id: "audit-1793788770074-h546t",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "WORK_UPDATE_SUBMITTED",
-      entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793786221674-14e74",
-      details: {
-        status: "submitted",
-        work_date: "2026-11-04"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:39:29"
-    },
-    {
-      id: "audit-1793788769585-b9i02",
-      actor_id: "user-fareed",
-      actor_name: "N FAREEDUDDEEN",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793788763642-37enc",
-      details: {
-        check_out: "2026-11-04T10:39:29.287Z",
-        status: "late",
-        total_minutes: 1,
-        work_date: "2026-11-04"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:39:29"
-    },
-    {
-      id: "audit-1793788769259-wflzv",
-      actor_id: "user-fareed",
-      actor_name: "N FAREEDUDDEEN",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793788763642-37enc",
-      details: {
-        check_in: "2026-11-04T10:39:23.642Z",
-        status: "late",
-        work_date: "2026-11-04"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:39:29"
-    },
-    {
-      id: "audit-1793788763384-88am8",
-      actor_id: "user-fareed",
-      actor_name: "N FAREEDUDDEEN",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-fareed",
-      details: {
-        email: "Hafizfareedvlr@gmail.com",
-        role: "employee"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:39:22"
-    },
-    {
-      id: "audit-1793788763263-dveou",
+      id: "audit-1796136410029-noycu",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
       action: "USER_LOGIN",
@@ -76087,10 +74392,10 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:39:22"
+      created_at: "2026-12-01T14:46:50.030Z"
     },
     {
-      id: "audit-1793788763118-zpesu",
+      id: "audit-1796136398734-tlgcy",
       actor_id: "user-admin-master",
       actor_name: "Buildrex Admin",
       action: "USER_LOGIN",
@@ -76101,711 +74406,376 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:39:22"
+      created_at: "2026-12-01T14:46:38.734Z"
     },
     {
-      id: "audit-1793788682842-pjv3o",
-      actor_id: "user-fareed",
-      actor_name: "N FAREEDUDDEEN",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-fareed",
-      details: {
-        email: "Hafizfareedvlr@gmail.com",
-        role: "employee"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:38:02"
-    },
-    {
-      id: "audit-1793788682706-w5fmh",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:38:02"
-    },
-    {
-      id: "audit-1793788682594-6475e",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:38:02"
-    },
-    {
-      id: "audit-1793788477715-14wkd",
-      actor_id: "user-fareed",
-      actor_name: "N FAREEDUDDEEN",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-fareed",
-      details: {
-        email: "Hafizfareedvlr@gmail.com",
-        role: "employee"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:34:37"
-    },
-    {
-      id: "audit-1793788477586-78sb5",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:34:37"
-    },
-    {
-      id: "audit-1793788477423-u63kg",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 10:34:37"
-    },
-    {
-      id: "audit-1793786221658-2q1ux",
-      actor_id: "user-fareed",
-      actor_name: "N FAREEDUDDEEN",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793786186129-xbid3",
-      details: {
-        check_out: "2026-11-04T09:56:30.098Z",
-        status: "late",
-        total_minutes: 1,
-        work_date: "2026-11-04"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 09:57:04"
-    },
-    {
-      id: "audit-1793786190072-6qxp9",
-      actor_id: "user-fareed",
-      actor_name: "N FAREEDUDDEEN",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793786186129-xbid3",
-      details: {
-        check_in: "2026-11-04T09:56:26.126Z",
-        status: "late",
-        work_date: "2026-11-04"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 09:56:34"
-    },
-    {
-      id: "audit-1793786159418-i0ucc",
-      actor_id: "user-fareed",
-      actor_name: "N FAREEDUDDEEN",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-fareed",
-      details: {
-        email: "Hafizfareedvlr@gmail.com",
-        role: "employee"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 09:56:07"
-    },
-    {
-      id: "audit-1793786159329-om72j",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 09:56:07"
-    },
-    {
-      id: "audit-1793786159245-nn33c",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 09:56:07"
-    },
-    {
-      id: "audit-1793772966098-izrnw",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793524095212-wwht8",
-      details: {
-        check_out: "2026-11-04T06:16:02.499Z",
-        status: "present",
-        total_minutes: 4148,
-        work_date: "2026-11-04"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 06:17:25"
-    },
-    {
-      id: "audit-1793772816263-ezs0p",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-04 06:14:31"
-    },
-    {
-      id: "audit-1793729596530-j68dq",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793716169537-4habf",
-      details: {
-        check_out: "2026-11-03T18:13:11.640Z",
-        status: "late",
-        total_minutes: 224,
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 18:14:39"
-    },
-    {
-      id: "audit-1793729491955-s1vy1",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
-      action: "WORK_UPDATE_SUBMITTED",
-      entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793729487762-9byuf",
-      details: {
-        status: "submitted",
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 18:13:10"
-    },
-    {
-      id: "audit-1793723165399-b8f5e",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 16:26:12"
-    },
-    {
-      id: "audit-1793720914436-qclf7",
-      actor_id: "user-maleeha",
-      actor_name: "Maleeha Affaf",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793698883360-zvznu",
-      details: {
-        check_out: "2026-11-03T15:47:42.555Z",
-        status: "present",
-        total_minutes: 366,
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 15:49:02"
-    },
-    {
-      id: "audit-1793720847519-mye17",
-      actor_id: "user-maleeha",
-      actor_name: "Maleeha Affaf",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793698883360-zvznu",
-      details: {
-        check_out: "2026-11-03T15:46:36.881Z",
-        status: "present",
-        total_minutes: 365,
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 15:48:49"
-    },
-    {
-      id: "audit-1793720608498-fnqw7",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 15:48:49"
-    },
-    {
-      id: "audit-1793720784255-xv8nv",
-      actor_id: "user-maleeha",
-      actor_name: "Maleeha Affaf",
-      action: "WORK_UPDATE_SUBMITTED",
-      entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793720780118-83sqt",
-      details: {
-        status: "submitted",
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 15:47:39"
-    },
-    {
-      id: "audit-1793720687030-23lkd",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793686820664-5byzo",
-      details: {
-        check_out: "2026-11-03T15:44:36.162Z",
-        status: "present",
-        total_minutes: 564,
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 15:45:36"
-    },
-    {
-      id: "audit-1793720668250-85hv6",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "WORK_UPDATE_SUBMITTED",
-      entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793720664122-uea47",
-      details: {
-        status: "submitted",
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 15:44:37"
-    },
-    {
-      id: "audit-1793720133456-9c5si",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_PASSWORD_CHANGE",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 15:36:24"
-    },
-    {
-      id: "audit-1793717547142-d2uon",
-      actor_id: "user-mushrath",
-      actor_name: "M.Mushrath Taj",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793717542309-o6q51",
-      details: {
-        check_in: "2026-11-03T14:52:22.309Z",
-        status: "late",
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 14:53:28"
-    },
-    {
-      id: "audit-1793716679252-gi966",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 14:52:25"
-    },
-    {
-      id: "audit-1793716605755-d0zjk",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793716554357-wdso7",
-      details: {
-        check_in: "2026-11-03T14:35:54.357Z",
-        status: "late",
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 14:39:45"
-    },
-    {
-      id: "audit-1793716511465-n1ydc",
+      id: "audit-1796128973573-j05g2",
       actor_id: "user-1793287370582-karo",
-      actor_name: "Saffiya Harmeen",
+      actor_name: "SAFFIYA HARMEEN",
       action: "ATTENDANCE_CHECK_IN",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793716507325-sb7te",
+      entity_id: "att-1796128973567-f1ie5",
       details: {
-        check_in: "2026-11-03T14:35:07.325Z",
+        check_in: "2026-12-01T12:42:53.567Z",
         status: "late",
-        work_date: "2026-11-03"
+        work_date: "2026-12-01"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03 14:35:37"
+      created_at: "2026-12-01 12:47:41"
     },
     {
-      id: "audit-1793716220933-kmcnh",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793716169537-4habf",
-      details: {
-        check_in: "2026-11-03T14:29:29.537Z",
-        status: "late",
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 14:30:52"
-    },
-    {
-      id: "audit-1793716207870-mhdzk",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 14:30:52"
-    },
-    {
-      id: "audit-1793715366991-c2g8d",
-      actor_id: "system",
-      actor_name: "Google Sheet Live Sync",
-      action: "GOOGLE_SHEET_LIVE_SYNC",
-      entity_type: "system",
-      entity_id: "google-sheet-live",
-      details: {
-        addedCount: 2,
-        tidbSynced: true,
-        totalMembers: 17,
-        updatedCount: 15
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 14:16:49"
-    },
-    {
-      id: "audit-1793714073692-5brlz",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_PASSWORD_CHANGE",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 13:56:46"
-    },
-    {
-      id: "audit-1793712073995-gc1qa",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 13:21:21"
-    },
-    {
-      id: "audit-1793712073784-84q54",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 13:21:21"
-    },
-    {
-      id: "audit-1793712002535-tyey1",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 13:20:06"
-    },
-    {
-      id: "audit-1793711264238-ndnz9",
-      actor_id: "user-zafeera",
-      actor_name: "Zafeera",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793711260066-4dkc0",
-      details: {
-        check_in: "2026-11-03T13:07:40.065Z",
-        status: "late",
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 13:08:18"
-    },
-    {
-      id: "audit-1793710552862-pwl7v",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "ADMIN_MANUAL_ATTENDANCE_UPDATE",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793695899095-7dxud",
-      details: {
-        check_in: "2026-11-03T08:51:00.000Z",
-        check_out: "2026-11-03T12:30:00.000Z",
-        status: "present"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 13:07:42"
-    },
-    {
-      id: "audit-1793711023764-ui8lx",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 13:03:49"
-    },
-    {
-      id: "audit-1793710694561-p5ihc",
-      actor_id: "user-sumaiya",
-      actor_name: "Sumaiya J",
+      id: "audit-1796063441461-uh99i",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
       action: "ATTENDANCE_CHECK_OUT",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793695899095-7dxud",
+      entity_id: "att-1796063407887-qvl5g",
       details: {
-        check_out: "2026-11-03T12:58:10.429Z",
-        status: "present",
-        total_minutes: 247,
-        work_date: "2026-11-03"
+        check_out: "2026-11-30T18:30:41.456Z",
+        status: "late",
+        total_minutes: 1,
+        work_date: "2026-12-01"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03 12:58:42"
+      created_at: "2026-11-30 18:30:43"
     },
     {
-      id: "audit-1793709601458-eipet",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 12:58:13"
-    },
-    {
-      id: "audit-1793710268126-9os3k",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "ADMIN_MANUAL_ATTENDANCE_UPDATE",
+      id: "audit-1796063407891-xwauc",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_IN",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793695899095-7dxud",
+      entity_id: "att-1796063407887-qvl5g",
       details: {
-        check_in: "2026-11-03T08:51:00.000Z",
-        check_out: "2026-11-03T12:49:00.000Z",
-        status: "present"
+        check_in: "2026-11-30T18:30:07.887Z",
+        status: "late",
+        work_date: "2026-12-01"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03 12:53:11"
+      created_at: "2026-11-30 18:30:43"
     },
     {
-      id: "audit-1793710239722-58q8j",
-      actor_id: "user-sumaiya",
-      actor_name: "Sumaiya J",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793695899095-7dxud",
-      details: {
-        check_out: "2026-11-03T12:49:48.298Z",
-        status: "present",
-        total_minutes: 238,
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 12:53:11"
-    },
-    {
-      id: "audit-1793710056084-vodbc",
-      actor_id: "user-sumaiya",
-      actor_name: "Sumaiya J",
+      id: "audit-1796063386083-hmyqi",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
       action: "WORK_UPDATE_SUBMITTED",
       entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793710052147-x586y",
+      entity_id: "wu-1796063385136-g5l1q",
       details: {
         status: "submitted",
-        work_date: "2026-11-03"
+        work_date: "2026-11-30"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03 12:50:07"
+      created_at: "2026-11-30 18:30:43"
     },
     {
-      id: "audit-1793709363678-krg72",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "ADMIN_MANUAL_ATTENDANCE_UPDATE",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793628911884-abhwa",
-      details: {
-        check_in: "2026-11-02T14:15:00.000Z",
-        check_out: "2026-11-02T18:00:00.000Z",
-        status: "present"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 12:39:25"
-    },
-    {
-      id: "audit-1793708552037-xv5ci",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "ADMIN_MANUAL_ATTENDANCE_UPDATE",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793698883360-zvznu",
-      details: {
-        check_in: "2026-11-03T09:41:00.000Z",
-        check_out: null,
-        status: "present"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 12:23:26"
-    },
-    {
-      id: "audit-1793708495379-d4o2g",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "ADMIN_MANUAL_ATTENDANCE_UPDATE",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793698883360-zvznu",
-      details: {
-        check_in: "2026-11-03T09:41:00.000Z",
-        check_out: "2026-11-03T12:30:00.000Z",
-        status: "present"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 12:22:23"
-    },
-    {
-      id: "audit-1793703682398-z8lf4",
-      actor_id: "user-maleeha",
-      actor_name: "Maleeha Affaf",
+      id: "audit-1796063148919-p4wa8",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
       action: "USER_LOGIN",
       entity_type: "USER",
-      entity_id: "user-maleeha",
+      entity_id: "user-1795450641863-16h8",
       details: {
-        email: "affafmaleeha@gmail.com",
+        email: "asmazehra2046@gmail.com",
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03 11:04:10"
+      created_at: "2026-11-30 18:27:09"
     },
     {
-      id: "audit-1793695902217-hrcgb",
+      id: "audit-1796043946248-2o29k",
       actor_id: "user-sumaiya",
       actor_name: "Sumaiya J",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793695899095-7dxud",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-sumaiya",
       details: {
-        check_in: "2026-11-03T08:51:39.095Z",
-        status: "present",
-        work_date: "2026-11-03"
+        email: "sumaiyajameelahamed@gmail.com",
+        role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03 08:52:53"
+      created_at: "2026-11-30 13:05:47"
     },
     {
-      id: "audit-1793689377581-dg67n",
+      id: "audit-1796043911542-uasjh",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
-      action: "UPDATE_PROFILE",
-      entity_type: "USER",
-      entity_id: "user-abbas",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796043911534-pl6fv",
       details: {
-        has_avatar: false,
-        name: "Mohammed Abbas R Y",
-        phone: "6369906810"
+        check_in: "2026-11-30T13:05:11.533Z",
+        status: "late",
+        work_date: "2026-11-30"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03 07:03:52"
+      created_at: "2026-11-30 13:05:47"
     },
     {
-      id: "audit-1793689362356-zp0pe",
+      id: "audit-1796015074986-in0pc",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796015074968-r5juj",
+      details: {
+        check_in: "2026-11-30T05:04:34.968Z",
+        status: "present",
+        work_date: "2026-11-30"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-30 05:04:43"
+    },
+    {
+      id: "audit-1796015053125-q1r1k",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
+      details: {
+        email: "asmazehra2046@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-30 05:04:43"
+    },
+    {
+      id: "audit-1795871380483-gsaht",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795866305771-rro0j",
+      details: {
+        check_out: "2026-11-28T13:09:40.477Z",
+        status: "late",
+        total_minutes: 85,
+        work_date: "2026-11-28"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-28 13:10:10"
+    },
+    {
+      id: "audit-1795866305777-qigz4",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795866305771-rro0j",
+      details: {
+        check_in: "2026-11-28T11:45:05.771Z",
+        status: "late",
+        work_date: "2026-11-28"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-28 11:46:38"
+    },
+    {
+      id: "audit-1795802618106-yudt9",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795758303752-whabc",
+      details: {
+        check_out: "2026-11-27T18:03:38.101Z",
+        status: "present",
+        total_minutes: 739,
+        work_date: "2026-11-27"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27 18:09:44"
+    },
+    {
+      id: "audit-1795802597531-03pmm",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
+      details: {
+        email: "asmazehra2046@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27 18:09:44"
+    },
+    {
+      id: "audit-1795802533690-ohm5h",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
+      details: {
+        email: "asmazehra2046@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27 18:09:44"
+    },
+    {
+      id: "audit-1795801633248-7on5l",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
+      details: {
+        email: "asmazehra2046@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27 18:09:44"
+    },
+    {
+      id: "audit-1795801764991-xq158",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27 17:50:19"
+    },
+    {
+      id: "audit-1795801748543-ov6wd",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795758303752-whabc",
+      details: {
+        check_out: "2026-11-27T17:49:08.536Z",
+        status: "present",
+        total_minutes: 724,
+        work_date: "2026-11-27"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27 17:50:19"
+    },
+    {
+      id: "audit-1795801716385-8h6rd",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27 17:48:43"
+    },
+    {
+      id: "audit-1795801690843-7hnc5",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "WORK_UPDATE_SUBMITTED",
+      entity_type: "WORK_UPDATE",
+      entity_id: "wu-1795801689866-vi97g",
+      details: {
+        status: "submitted",
+        work_date: "2026-11-27"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27 17:48:43"
+    },
+    {
+      id: "audit-1795784231396-w4m6x",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1793287370582-karo",
+      details: {
+        email: "saffiyaharmeen7@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-27 12:57:13"
+    },
+    {
+      id: "audit-1795715605579-w4r4z",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26 17:53:26"
+    },
+    {
+      id: "audit-1795715591836-zgnqp",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "WORK_UPDATE_SUBMITTED",
+      entity_type: "WORK_UPDATE",
+      entity_id: "wu-1795715588453-pfi3j",
+      details: {
+        status: "submitted",
+        work_date: "2026-11-26"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26 17:53:26"
+    },
+    {
+      id: "audit-1795715560563-ffplq",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
+      details: {
+        email: "asmazehra2046@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26 17:53:09"
+    },
+    {
+      id: "audit-1795709029046-rqyz2",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795698598689-xcu0g",
+      details: {
+        check_out: "2026-11-26T16:03:49.039Z",
+        status: "late",
+        total_minutes: 174,
+        work_date: "2026-11-26"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26 16:04:54"
+    },
+    {
+      id: "audit-1795707775869-9pjq8",
+      actor_id: "user-maleeha",
+      actor_name: "Maleeha Affaf",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795707775861-rjwtj",
+      details: {
+        check_in: "2026-11-26T15:42:55.861Z",
+        status: "late",
+        work_date: "2026-11-26"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-26 15:43:18"
+    },
+    {
+      id: "audit-1795626323741-onwyy",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
       action: "UPDATE_PROFILE",
@@ -76817,142 +74787,55 @@ var buildrex_default = {
         phone: "6369906810"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-03 07:02:53"
+      created_at: "2026-11-25 17:14:27"
     },
     {
-      id: "audit-1793686824504-c9l3l",
+      id: "audit-1795626210382-tjd1m",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793686820664-5byzo",
-      details: {
-        check_in: "2026-11-03T06:20:20.663Z",
-        status: "present",
-        work_date: "2026-11-03"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 06:26:15"
-    },
-    {
-      id: "audit-1793686809906-n0bd3",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 06:20:23"
-    },
-    {
-      id: "audit-1793686465521-infx0",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 06:14:26"
-    },
-    {
-      id: "audit-1793686420320-kmfpg",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 06:13:41"
-    },
-    {
-      id: "audit-1793686333920-pdxsv",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-03 06:12:18"
-    },
-    {
-      id: "audit-1793642780256-y9xi1",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
-      action: "WORK_UPDATE_SAVED_DRAFT",
+      action: "WORK_UPDATE_SUBMITTED",
       entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793642776373-1w41p",
+      entity_id: "wu-1795626209391-auvho",
       details: {
-        status: "draft",
-        work_date: "2026-11-02"
+        status: "submitted",
+        work_date: "2026-11-25"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 18:06:28"
+      created_at: "2026-11-25 17:04:30"
     },
     {
-      id: "audit-1793641973808-2t92x",
-      actor_id: "user-ehsaan",
-      actor_name: "G Mohamed Ehsaan",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793588452458-gpvhl",
-      details: {
-        check_out: "2026-11-02T17:52:49.129Z",
-        status: "present",
-        total_minutes: 892,
-        work_date: "2026-11-02"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 17:53:08"
-    },
-    {
-      id: "audit-1793638867193-okxy8",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793624195290-mlqqa",
-      details: {
-        check_out: "2026-11-02T17:01:02.829Z",
-        status: "late",
-        total_minutes: 244,
-        work_date: "2026-11-02"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 17:01:19"
-    },
-    {
-      id: "audit-1793633120316-bw0py",
+      id: "audit-1795608940024-80zdy",
       actor_id: "user-1793287370582-karo",
       actor_name: "SAFFIYA HARMEEN",
       action: "ATTENDANCE_CHECK_IN",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793633068883-o4u7r",
+      entity_id: "att-1795608940014-15gwr",
       details: {
-        check_in: "2026-11-02T15:24:28.883Z",
+        check_in: "2026-11-25T12:15:40.014Z",
         status: "late",
-        work_date: "2026-11-02"
+        work_date: "2026-11-25"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 15:26:54"
+      created_at: "2026-11-25 12:16:12"
     },
     {
-      id: "audit-1793632292761-ii13x",
+      id: "audit-1795542752685-tdegx",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795490166740-cc7i4",
+      details: {
+        check_out: "2026-11-24T17:52:32.681Z",
+        status: "present",
+        total_minutes: 874,
+        work_date: "2026-11-24"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24 17:52:33"
+    },
+    {
+      id: "audit-1795542571856-nof7o",
       actor_id: "user-admin-master",
       actor_name: "Buildrex Admin",
       action: "USER_LOGIN",
@@ -76963,174 +74846,217 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 15:26:54"
+      created_at: "2026-11-24 17:52:33"
     },
     {
-      id: "audit-1793631924491-yy1z3",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
+      id: "audit-1795542508323-pjzvv",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
       action: "USER_LOGIN",
       entity_type: "USER",
-      entity_id: "user-1793454603321-5yvc",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24 17:48:28"
+    },
+    {
+      id: "audit-1795542483121-cb8gd",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "WORK_UPDATE_SUBMITTED",
+      entity_type: "WORK_UPDATE",
+      entity_id: "wu-1795542482052-kw1wk",
+      details: {
+        status: "submitted",
+        work_date: "2026-11-24"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24 17:48:28"
+    },
+    {
+      id: "audit-1795542382256-qe1vv",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
       details: {
         email: "asmazehra2046@gmail.com",
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 15:26:54"
+      created_at: "2026-11-24 17:47:35"
     },
     {
-      id: "audit-1793632039058-unu8f",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
+      id: "audit-1795540427943-uovk2",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
       action: "ATTENDANCE_CHECK_OUT",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793628925473-yovuv",
+      entity_id: "att-1795527279037-0qglk",
       details: {
-        check_out: "2026-11-02T15:07:14.557Z",
+        check_out: "2026-11-24T17:13:47.937Z",
         status: "late",
-        total_minutes: 52,
-        work_date: "2026-11-02"
+        total_minutes: 219,
+        work_date: "2026-11-24"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 15:20:07"
+      created_at: "2026-11-24 17:22:50"
     },
     {
-      id: "audit-1793630916604-rwczw",
+      id: "audit-1795528160747-lpfso",
+      actor_id: "user-sumaiya",
+      actor_name: "Sumaiya J",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795528160736-nrrrx",
+      details: {
+        check_in: "2026-11-24T13:49:20.736Z",
+        status: "late",
+        work_date: "2026-11-24"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24 13:51:33"
+    },
+    {
+      id: "audit-1795528154747-3rnvl",
+      actor_id: "user-sumaiya",
+      actor_name: "Sumaiya J",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795528154719-bku49",
+      details: {
+        check_in: "2026-11-24T13:49:14.719Z",
+        status: "late",
+        work_date: "2026-11-24"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24 13:50:05"
+    },
+    {
+      id: "audit-1795527248151-q30r4",
+      actor_id: "user-maleeha",
+      actor_name: "Maleeha Affaf",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795527248142-uxsa1",
+      details: {
+        check_in: "2026-11-24T13:34:08.141Z",
+        status: "late",
+        work_date: "2026-11-24"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24 13:34:32"
+    },
+    {
+      id: "audit-1795511217398-1eqag",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795511217395-yti2t",
+      details: {
+        check_in: "2026-11-24T09:06:57.395Z",
+        status: "present",
+        work_date: "2026-11-24"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-24 09:07:22"
+    },
+    {
+      id: "audit-1795456102646-cfzwy",
       actor_id: "user-admin-master",
       actor_name: "Buildrex Admin",
-      action: "ADMIN_MANUAL_ATTENDANCE_UPDATE",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793621788686-g17h9",
+      action: "UPDATE_USER",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
       details: {
-        check_in: "2026-11-02T12:16:00.000Z",
-        check_out: "2026-11-02T12:30:00.000Z",
-        status: "present"
+        name: "Asma sakeena",
+        role: "intern",
+        status: "active"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 15:07:17"
+      created_at: "2026-11-23 17:49:06"
     },
     {
-      id: "audit-1793630738476-s8tj8",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "ADMIN_MANUAL_ATTENDANCE_UPDATE",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793620142299-59j3k",
-      details: {
-        check_in: "2026-11-02T11:49:00.000Z",
-        check_out: "2026-11-02T12:30:00.000Z",
-        status: "present"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 14:46:50"
-    },
-    {
-      id: "audit-1793630708674-ead5i",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "ADMIN_MANUAL_ATTENDANCE_UPDATE",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793625880431-d7v8e",
-      details: {
-        check_in: "2026-11-02T13:24:00.000Z",
-        check_out: "2026-11-02T14:43:00.000Z",
-        status: "present"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 14:45:34"
-    },
-    {
-      id: "audit-1793630619901-ilvcl",
+      id: "audit-1795455570997-vypjc",
       actor_id: "user-sumaiya",
       actor_name: "Sumaiya J",
       action: "ATTENDANCE_CHECK_OUT",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793625880431-d7v8e",
+      entity_id: "att-1795445791998-42x8e",
       details: {
-        check_out: "2026-11-02T14:43:36.084Z",
+        check_out: "2026-11-23T17:39:30.987Z",
         status: "late",
-        total_minutes: 79,
-        work_date: "2026-11-02"
+        total_minutes: 163,
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 14:44:04"
+      created_at: "2026-11-23 17:41:36"
     },
     {
-      id: "audit-1793630473947-115oe",
+      id: "audit-1795455558150-fs7p6",
       actor_id: "user-sumaiya",
       actor_name: "Sumaiya J",
       action: "WORK_UPDATE_SUBMITTED",
       entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793630469374-quoea",
+      entity_id: "wu-1795455556098-92l2b",
       details: {
         status: "submitted",
-        work_date: "2026-11-02"
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 14:41:42"
+      created_at: "2026-11-23 17:39:25"
     },
     {
-      id: "audit-1793626940474-u7o6i",
+      id: "audit-1795454197533-gwxyj",
+      actor_id: "user-maleeha",
+      actor_name: "Maleeha Affaf",
+      action: "WORK_UPDATE_SUBMITTED",
+      entity_type: "WORK_UPDATE",
+      entity_id: "wu-1795454189421-q9081",
+      details: {
+        status: "submitted",
+        work_date: "2026-11-23"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 17:16:42"
+    },
+    {
+      id: "audit-1795454194076-czvto",
+      actor_id: "user-maleeha",
+      actor_name: "Maleeha Affaf",
+      action: "WORK_UPDATE_SUBMITTED",
+      entity_type: "WORK_UPDATE",
+      entity_id: "wu-1795454189421-q9081",
+      details: {
+        status: "submitted",
+        work_date: "2026-11-23"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 17:16:42"
+    },
+    {
+      id: "audit-1795454163103-mufi1",
       actor_id: "user-maleeha",
       actor_name: "Maleeha Affaf",
       action: "ATTENDANCE_CHECK_OUT",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793594517157-kojwp",
+      entity_id: "att-1795440940402-q5goo",
       details: {
-        check_out: "2026-11-02T13:42:16.716Z",
-        status: "present",
-        total_minutes: 540,
-        work_date: "2026-11-02"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 14:41:12"
-    },
-    {
-      id: "audit-1793629111079-7zi71",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 14:19:08"
-    },
-    {
-      id: "audit-1793628929191-25s3b",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793628925473-yovuv",
-      details: {
-        check_in: "2026-11-02T14:15:25.473Z",
+        check_out: "2026-11-23T17:16:03.093Z",
         status: "late",
-        work_date: "2026-11-02"
+        total_minutes: 220,
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 14:17:00"
+      created_at: "2026-11-23 17:16:30"
     },
     {
-      id: "audit-1793628807515-gsmbi",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-1793454603321-5yvc",
-      details: {
-        email: "asmazehra2046@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 14:15:14"
-    },
-    {
-      id: "audit-1793628709526-hb3cj",
+      id: "audit-1795453047638-wsr2n",
       actor_id: "user-admin-master",
       actor_name: "Buildrex Admin",
       action: "USER_LOGIN",
@@ -77141,112 +75067,113 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 14:15:14"
+      created_at: "2026-11-23 16:58:42"
     },
     {
-      id: "audit-1793627156630-wcdjx",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 13:46:33"
-    },
-    {
-      id: "audit-1793626921957-95k88",
-      actor_id: "user-maleeha",
-      actor_name: "Maleeha Affaf",
-      action: "ATTENDANCE_CHECK_OUT",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793594517157-kojwp",
-      details: {
-        check_out: "2026-11-02T13:41:58.191Z",
-        status: "present",
-        total_minutes: 540,
-        work_date: "2026-11-02"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 13:42:51"
-    },
-    {
-      id: "audit-1793625449087-fjlpk",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 13:24:43"
-    },
-    {
-      id: "audit-1793624198252-bwt5h",
+      id: "audit-1795451451807-vo43b",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
-      action: "ATTENDANCE_CHECK_IN",
+      action: "ATTENDANCE_CHECK_OUT",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793624195290-mlqqa",
+      entity_id: "att-1795440347971-upiu2",
       details: {
-        check_in: "2026-11-02T12:56:35.290Z",
+        check_out: "2026-11-23T16:30:51.800Z",
         status: "late",
-        work_date: "2026-11-02"
+        total_minutes: 185,
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 12:57:11"
+      created_at: "2026-11-23 16:38:39"
     },
     {
-      id: "audit-1793621792526-t4wzf",
-      actor_id: "user-zafeera",
-      actor_name: "Zafeera",
-      action: "ATTENDANCE_CHECK_IN",
-      entity_type: "ATTENDANCE",
-      entity_id: "att-1793621788686-g17h9",
-      details: {
-        check_in: "2026-11-02T12:16:28.686Z",
-        status: "late",
-        work_date: "2026-11-02"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-02 12:16:51"
-    },
-    {
-      id: "audit-1793621079098-iwq35",
-      actor_id: "user-zafeera",
-      actor_name: "Zafeera",
+      id: "audit-1795450364214-ci4hn",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
       action: "USER_LOGIN",
       entity_type: "USER",
-      entity_id: "user-zafeera",
+      entity_id: "user-admin-master",
       details: {
-        email: "faisalzafeera@gmail.com",
-        role: "employee"
+        email: "adminbrx@gmail.com",
+        role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 12:11:37"
+      created_at: "2026-11-23 16:38:39"
     },
     {
-      id: "audit-1793592711250-735n3",
-      actor_id: "user-aysha",
-      actor_name: "Aysha Anam K",
+      id: "audit-1795450800871-g1d0w",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
       action: "USER_LOGIN",
       entity_type: "USER",
-      entity_id: "user-aysha",
+      entity_id: "user-admin-master",
       details: {
-        email: "ayshaanam.k3706@gmail.com",
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 16:21:12"
+    },
+    {
+      id: "audit-1795450777353-2n86w",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795450777349-azvcf",
+      details: {
+        check_in: "2026-11-23T16:19:37.349Z",
+        status: "late",
+        work_date: "2026-11-23"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 16:19:46"
+    },
+    {
+      id: "audit-1795450694302-wheue",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 16:19:09"
+    },
+    {
+      id: "audit-1795450641864-ppczd",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "CREATE_USER",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
+      details: {
+        code: "BRX-INT-23",
+        email: "asmazehra2046@gmail.com",
+        initial_password: "Asma@Brx26",
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 04:11:59"
+      created_at: "2026-11-23 16:19:09"
     },
     {
-      id: "audit-1793592631497-pwwxe",
+      id: "audit-1795450581619-lbhgg",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 16:16:50"
+    },
+    {
+      id: "audit-1795447743123-k19so",
       actor_id: "user-admin-master",
       actor_name: "Buildrex Admin",
       action: "UPDATE_USER",
@@ -77258,320 +75185,144 @@ var buildrex_default = {
         status: "active"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-02 04:11:59"
+      created_at: "2026-11-23 15:29:03"
     },
     {
-      id: "audit-1793524146633-fbf0v",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
+      id: "audit-1795447236709-mfj5c",
+      actor_id: "user-aysha",
+      actor_name: "Aysha Anam K",
       action: "ATTENDANCE_CHECK_IN",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793524095212-wwht8",
+      entity_id: "att-1795447236704-wldgc",
       details: {
-        check_in: "2026-11-01T09:08:15.212Z",
-        status: "present",
-        work_date: "2026-11-01"
+        check_in: "2026-11-23T15:20:36.704Z",
+        status: "late",
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-01 09:11:18"
+      created_at: "2026-11-23 15:29:03"
     },
     {
-      id: "audit-1793523967265-8hxi7",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
+      id: "audit-1795446758693-8wrp0",
+      actor_id: "user-aysha",
+      actor_name: "Aysha Anam K",
       action: "USER_LOGIN",
       entity_type: "USER",
-      entity_id: "user-1793454603321-5yvc",
+      entity_id: "user-aysha",
       details: {
-        email: "asmazehra2046@gmail.com",
+        email: "ayshaanam.k3706@gmail.com",
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-01 09:11:18"
+      created_at: "2026-11-23 15:29:03"
     },
     {
-      id: "audit-1793524056144-np40u",
-      actor_id: "user-1793454603321-5yvc",
-      actor_name: "Asmath Sakeena",
-      action: "WORK_UPDATE_SUBMITTED",
-      entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793524052560-1mhvt",
+      id: "audit-1795446378600-c4tse",
+      actor_id: "user-afra",
+      actor_name: "A Afra Fameena",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795442000398-1m78b",
       details: {
-        status: "submitted",
-        work_date: "2026-11-01"
+        check_out: "2026-11-23T15:06:18.595Z",
+        status: "late",
+        total_minutes: 73,
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-01 09:09:11"
+      created_at: "2026-11-23 15:29:03"
     },
     {
-      id: "audit-1793456487016-k77vw",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "DELETE_USER",
+      id: "audit-1795446355845-qk3ua",
+      actor_id: "user-afra",
+      actor_name: "A Afra Fameena",
+      action: "USER_LOGIN",
       entity_type: "USER",
-      entity_id: "user-1793456468233-tdj5",
+      entity_id: "user-afra",
       details: {
-        code: "BRX-INT-24",
-        email: "test.del.1793456468031@buildrex.com",
-        name: "Member To Delete",
+        email: "afrafameena1208@gmail.com",
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-10-31 14:21:32"
+      created_at: "2026-11-23 15:06:15"
     },
     {
-      id: "audit-1793456474881-t0ppp",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "CREATE_USER",
-      entity_type: "USER",
-      entity_id: "user-1793456468233-tdj5",
+      id: "audit-1795445792005-qwe28",
+      actor_id: "user-sumaiya",
+      actor_name: "Sumaiya J",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795445791998-42x8e",
       details: {
-        code: "BRX-INT-24",
-        email: "test.del.1793456468031@buildrex.com",
-        initial_password: "Member@Brx26",
+        check_in: "2026-11-23T14:56:31.998Z",
+        status: "late",
+        work_date: "2026-11-23"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 14:58:50"
+    },
+    {
+      id: "audit-1795442000568-x1spj",
+      actor_id: "user-afra",
+      actor_name: "A Afra Fameena",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795442000398-1m78b",
+      details: {
+        check_in: "2026-11-23T13:53:20.398Z",
+        status: "late",
+        work_date: "2026-11-23"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 13:53:42"
+    },
+    {
+      id: "audit-1795441738577-uoaa7",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-abbas",
+      details: {
+        email: "abbas6618532@gmail.com",
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-10-31 14:21:22"
+      created_at: "2026-11-23 13:48:57"
     },
     {
-      id: "audit-1793456467971-0t98g",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
+      id: "audit-1795440941359-pfaky",
+      actor_id: "user-maleeha",
+      actor_name: "Maleeha Affaf",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795440940402-q5goo",
       details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
+        check_in: "2026-11-23T13:35:40.402Z",
+        status: "late",
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-10-31 14:21:10"
+      created_at: "2026-11-23 13:35:54"
     },
     {
-      id: "audit-1793454607811-9nuyl",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "CREATE_USER",
-      entity_type: "USER",
-      entity_id: "user-1793454603321-5yvc",
-      details: {
-        code: "BRX-INT-23",
-        email: "asmazehra2046@gmail.com",
-        initial_password: "Asmath@Brx26",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-31 13:51:05"
-    },
-    {
-      id: "audit-1793453690796-7t83z",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "CREATE_USER",
-      entity_type: "USER",
-      entity_id: "user-1793453683629-8zva",
-      details: {
-        code: "BRX-INT-23",
-        email: "test.member.1793453683434@buildrex.com",
-        initial_password: "Verification@Brx26",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-31 13:35:03"
-    },
-    {
-      id: "audit-1793453683384-j23ci",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-31 13:34:46"
-    },
-    {
-      id: "audit-1793375849684-uviab",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 15:57:33"
-    },
-    {
-      id: "audit-1793375835019-4av61",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "CREATE_USER",
-      entity_type: "USER",
-      entity_id: "user-1793375835014-8qam",
-      details: {
-        code: "BRX-INT-23",
-        email: "rohan.sharma@buildrex.com",
-        initial_password: "Rohan@Brx26",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 15:57:20"
-    },
-    {
-      id: "audit-1793375834777-g81zj",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 15:57:20"
-    },
-    {
-      id: "audit-1793374704030-dsu4i",
-      actor_id: "user-1793374511317-18jw",
-      actor_name: "Aisha Testing",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-1793374511317-18jw",
-      details: {
-        email: "aisha.test@buildrex.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 15:38:28"
-    },
-    {
-      id: "audit-1793374511322-nlkzr",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "CREATE_USER",
-      entity_type: "USER",
-      entity_id: "user-1793374511317-18jw",
-      details: {
-        code: "BRX-INT-23",
-        email: "aisha.test@buildrex.com",
-        initial_password: "Aishatesting@Brx26",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 15:35:13"
-    },
-    {
-      id: "audit-1793374511140-6pkp0",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 15:35:13"
-    },
-    {
-      id: "audit-1793372834487-dn341",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "CREATE_USER",
-      entity_type: "USER",
-      entity_id: "user-1793372834483-yajd",
-      details: {
-        code: "BRX-INT-018",
-        email: "testnewmember@buildrex.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 15:07:20"
-    },
-    {
-      id: "audit-1793372834228-i45k1",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 15:07:20"
-    },
-    {
-      id: "audit-1793366352906-gxa5g",
-      actor_id: "user-1793287370582-karo",
-      actor_name: "SAFFIYA HARMEEN",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-1793287370582-karo",
-      details: {
-        email: "saffiyaharmeen7@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 13:19:39"
-    },
-    {
-      id: "audit-1793366352758-7hxnp",
-      actor_id: "user-1793287370582-karo",
-      actor_name: "SAFFIYA HARMEEN",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-1793287370582-karo",
-      details: {
-        email: "saffiyaharmeen7@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 13:19:39"
-    },
-    {
-      id: "audit-1793341272784-d7ta6",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 06:21:12"
-    },
-    {
-      id: "audit-1793341219945-b9kwx",
+      id: "audit-1795440810406-w6n69",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
       action: "ATTENDANCE_CHECK_OUT",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793335220617-sbdv4",
+      entity_id: "att-1795191057472-nlezo",
       details: {
-        check_out: "2026-10-30T06:20:19.909Z",
+        check_out: "2026-11-23T13:33:28.898Z",
         status: "late",
-        total_minutes: 100,
-        work_date: "2026-10-30"
+        total_minutes: 4162,
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-10-30 06:20:22"
+      created_at: "2026-11-23 13:33:37"
     },
     {
-      id: "audit-1793340446270-iekbb",
+      id: "audit-1795440808820-jsdse",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
       action: "USER_LOGIN",
@@ -77582,233 +75333,203 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-10-30 06:07:28"
+      created_at: "2026-11-23 13:33:37"
     },
     {
-      id: "audit-1793340383248-xj4pm",
-      actor_id: "user-azeez",
-      actor_name: "Mohammad Azeez.N",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-azeez",
-      details: {
-        email: "azeezmohammed560@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 06:06:23"
-    },
-    {
-      id: "audit-1793340366303-9mj00",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 06:06:06"
-    },
-    {
-      id: "audit-1793339723310-1hmz2",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:55:22"
-    },
-    {
-      id: "audit-1793339682227-7jm1n",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "REVIEW_WORK_UPDATE",
-      entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793339600133-mgsmn",
-      details: {
-        review_comment: "Excellent work today, Mohammed. The tasks on Development are clear, well-structured, and demonstrate strong adherence to engineering standards. Keep up the great velocity!",
-        status: "reviewed",
-        target_user: "user-abbas"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:54:41"
-    },
-    {
-      id: "audit-1793339629469-hudd0",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:53:48"
-    },
-    {
-      id: "audit-1793339600160-lbmjl",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "WORK_UPDATE_SUBMITTED",
-      entity_type: "WORK_UPDATE",
-      entity_id: "wu-1793339600133-mgsmn",
-      details: {
-        status: "submitted",
-        work_date: "2026-10-30"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:53:20"
-    },
-    {
-      id: "audit-1793339571585-g6wsq",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:52:52"
-    },
-    {
-      id: "audit-1793339198977-x7veo",
-      actor_id: "user-azeez",
-      actor_name: "Mohammad Azeez.N",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-azeez",
-      details: {
-        email: "azeezmohammed560@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:46:41"
-    },
-    {
-      id: "audit-1793339198759-zt0tc",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:46:41"
-    },
-    {
-      id: "audit-1793339147364-7d09s",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:45:47"
-    },
-    {
-      id: "audit-1793336500991-loled",
-      actor_id: "user-azeez",
-      actor_name: "Mohammad Azeez.N",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-azeez",
-      details: {
-        email: "azeezmohammed560@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:01:39"
-    },
-    {
-      id: "audit-1793336500775-g4a0k",
-      actor_id: "user-abbas",
-      actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
-      details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:01:39"
-    },
-    {
-      id: "audit-1793336484324-88bex",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 05:01:24"
-    },
-    {
-      id: "audit-1793335294237-ssh5p",
-      actor_id: "user-admin-master",
-      actor_name: "Buildrex Admin",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-admin-master",
-      details: {
-        email: "adminbrx@gmail.com",
-        role: "admin"
-      },
-      ip_address: "127.0.0.1",
-      created_at: "2026-10-30 04:41:33"
-    },
-    {
-      id: "audit-1793335220648-qx696",
+      id: "audit-1795440366811-16sec",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
       action: "ATTENDANCE_CHECK_IN",
       entity_type: "ATTENDANCE",
-      entity_id: "att-1793335220617-sbdv4",
+      entity_id: "att-1795440365841-7yqcq",
       details: {
-        check_in: "2026-10-30T04:40:20.616Z",
+        check_in: "2026-11-23T13:26:05.840Z",
         status: "late",
-        work_date: "2026-10-30"
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-10-30 04:40:19"
+      created_at: "2026-11-23 13:27:00"
     },
     {
-      id: "audit-1793335213626-49wp5",
+      id: "audit-1795440330446-9ummp",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
-      action: "USER_LOGIN",
-      entity_type: "USER",
-      entity_id: "user-abbas",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795191057472-nlezo",
       details: {
-        email: "abbas6618532@gmail.com",
-        role: "intern"
+        check_out: "2026-11-23T13:25:30.264Z",
+        status: "late",
+        total_minutes: 4154,
+        work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-10-30 04:40:14"
+      created_at: "2026-11-23 13:27:00"
+    },
+    {
+      id: "audit-1795440348945-j6egb",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795440347971-upiu2",
+      details: {
+        check_in: "2026-11-23T13:25:47.971Z",
+        status: "late",
+        work_date: "2026-11-23"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 13:26:07"
+    },
+    {
+      id: "audit-1795440344436-feors",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795191057472-nlezo",
+      details: {
+        check_out: "2026-11-23T13:25:43.510Z",
+        status: "late",
+        total_minutes: 4155,
+        work_date: "2026-11-23"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-23 13:26:07"
+    },
+    {
+      id: "audit-1795265286792-9gkz7",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795265286554-o6uoz",
+      details: {
+        check_in: "2026-11-21T12:48:06.554Z",
+        status: "late",
+        work_date: "2026-11-21"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-21 12:48:37"
+    },
+    {
+      id: "audit-1795247665532-aojy2",
+      actor_id: "user-aysha",
+      actor_name: "Aysha Anam K",
+      action: "WORK_UPDATE_SUBMITTED",
+      entity_type: "WORK_UPDATE",
+      entity_id: "wu-1795247664577-61zeh",
+      details: {
+        status: "submitted",
+        work_date: "2026-11-21"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-21 07:55:08"
+    },
+    {
+      id: "audit-1795247535083-q7arz",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-21 07:55:08"
+    },
+    {
+      id: "audit-1795247442529-v0o3j",
+      actor_id: "user-aysha",
+      actor_name: "Aysha Anam K",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795246108875-j6086",
+      details: {
+        check_out: "2026-11-21T07:50:42.355Z",
+        status: "half_day",
+        total_minutes: 22,
+        work_date: "2026-11-21"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-21 07:51:06"
+    },
+    {
+      id: "audit-1795246109045-qb9si",
+      actor_id: "user-aysha",
+      actor_name: "Aysha Anam K",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795246108875-j6086",
+      details: {
+        check_in: "2026-11-21T07:28:28.875Z",
+        status: "present",
+        work_date: "2026-11-21"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-21 07:30:06"
+    },
+    {
+      id: "audit-1795198965155-wlpex",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795192619325-3qnny",
+      details: {
+        check_out: "2026-11-20T18:22:43.562Z",
+        status: "late",
+        total_minutes: 106,
+        work_date: "2026-11-20"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-20 18:24:51"
+    },
+    {
+      id: "audit-1795192625912-zb5zg",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795192624888-png4v",
+      details: {
+        check_in: "2026-11-20T16:37:04.888Z",
+        status: "late",
+        work_date: "2026-11-20"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-20 16:38:56"
+    },
+    {
+      id: "audit-1795192619501-dopf3",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1795192619325-3qnny",
+      details: {
+        check_in: "2026-11-20T16:36:59.325Z",
+        status: "late",
+        work_date: "2026-11-20"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-20 16:37:29"
+    },
+    {
+      id: "audit-1795190688051-xx6bl",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-11-20 16:04:46"
     }
   ],
   company_settings: {
@@ -77821,7 +75542,7 @@ var buildrex_default = {
     full_day_minutes: 480,
     timezone: "Asia/Kolkata",
     allow_breaks: true,
-    updated_at: "2026-10-23 14:54:40"
+    updated_at: "2026-11-20 16:02:14"
   },
   holidays: [
     {
@@ -77829,28 +75550,28 @@ var buildrex_default = {
       name: "Gandhi Jayanti",
       date: "2026-10-02",
       description: "National Holiday \u2014 Mahatma Gandhi Birthday",
-      created_at: "2026-10-23 14:54:41"
+      created_at: "2026-11-20 16:02:14"
     },
     {
       id: "hol-2",
       name: "BUILDREX Annual Summit Day",
       date: "2026-10-30",
       description: "Annual corporate innovation retreat & hackathon showcase",
-      created_at: "2026-10-23 14:54:41"
+      created_at: "2026-11-20 16:02:14"
     },
     {
       id: "hol-3",
       name: "Diwali",
       date: "2026-11-08",
       description: "Festival of Lights \u2014 Company Holiday",
-      created_at: "2026-10-23 14:54:41"
+      created_at: "2026-11-20 16:02:14"
     },
     {
       id: "hol-4",
       name: "Republic Day",
       date: "2027-01-26",
       description: "National Holiday",
-      created_at: "2026-10-23 14:54:41"
+      created_at: "2026-11-20 16:02:15"
     }
   ]
 };
@@ -78219,67 +75940,6 @@ function buildUsers(nowIso) {
     }
   ];
 }
-function buildWorkUpdates(users, nowIso) {
-  const updates = [];
-  const currentDate = /* @__PURE__ */ new Date();
-  const taskSamples = [
-    "Implemented responsive UI components for the dashboard module",
-    "Conducted code review for sprint #14 pull requests",
-    "Designed and deployed the hackathon registration flow",
-    "Updated social media content calendar and scheduled posts",
-    "Configured CI/CD pipeline for staging environment",
-    "Reviewed and onboarded 3 new campus ambassadors",
-    "Prepared quarterly financial report and budget analysis",
-    "Built API endpoints for attendance tracking module",
-    "Created video content for upcoming hackathon promotion",
-    "Fixed critical bug in user authentication flow",
-    "Developed mobile-responsive layouts for event pages",
-    "Organized team standup and sprint planning session"
-  ];
-  const projectSamples = [
-    "BUILDREX Core Platform",
-    "Hackathon Portal v2.0",
-    "Campus Outreach Campaign",
-    "Social Media Automation",
-    "Finance Dashboard",
-    "HR Onboarding System",
-    "Ambassador Management Portal"
-  ];
-  const workers = users.filter((u) => u.role !== "admin" || u.id === "user-admin-master");
-  for (let d = 12; d >= 1; d--) {
-    const pastDate = new Date(currentDate);
-    pastDate.setDate(pastDate.getDate() - d);
-    if (pastDate.getDay() === 0 || pastDate.getDay() === 6) continue;
-    const dateStr = pastDate.toISOString().split("T")[0];
-    workers.forEach((u, idx) => {
-      const seed = (idx * 5 + d * 11) % 15;
-      if (seed === 0) return;
-      const taskIdx = (idx + d) % taskSamples.length;
-      const projIdx = (idx + d) % projectSamples.length;
-      updates.push({
-        id: `wu-${u.id}-${dateStr}`,
-        user_id: u.id,
-        work_date: dateStr,
-        tasks_completed: `- ${taskSamples[taskIdx]}
-- ${taskSamples[(taskIdx + 1) % taskSamples.length]}
-- Attended team sync meeting`,
-        project_details: projectSamples[projIdx],
-        accomplishments: "Completed all planned deliverables on schedule",
-        blockers: seed % 5 === 0 ? "Waiting on design assets from external vendor" : "None",
-        next_day_plan: `Continue with ${projectSamples[(projIdx + 1) % projectSamples.length]} tasks`,
-        hours_spent: 7 + seed % 3,
-        status: d > 3 ? "reviewed" : "submitted",
-        submitted_at: `${dateStr}T17:30:00Z`,
-        reviewed_by: d > 3 ? "user-ehsaan" : null,
-        review_comment: d > 3 ? "Good progress. Keep up the momentum." : null,
-        reviewed_at: d > 3 ? `${dateStr}T18:15:00Z` : null,
-        created_at: `${dateStr}T17:30:00Z`,
-        updated_at: `${dateStr}T18:15:00Z`
-      });
-    });
-  }
-  return updates;
-}
 function generateSeedDatabase() {
   const nowIso = (/* @__PURE__ */ new Date()).toISOString();
   const departments = buildDepartments(nowIso);
@@ -78348,8 +76008,8 @@ function generateSeedDatabase() {
       reviewed_at: "2026-10-29T15:38:34.000Z",
       created_at: "2026-10-29T14:15:00.000Z",
       updated_at: "2026-10-29T15:38:34.000Z"
-    },
-    ...buildWorkUpdates(users, nowIso)
+    }
+    // No auto-generated work updates. Only real user submissions are stored.
   ];
   const leave_requests = [
     {
@@ -78435,6 +76095,20 @@ function generateSeedDatabase() {
       review_comment: null,
       reviewed_at: null,
       created_at: "2026-10-23T14:54:40.000Z"
+    },
+    {
+      id: "leave-abbas-nov17-19-2026",
+      user_id: "user-abbas",
+      leave_type: "casual",
+      start_date: "2026-11-17",
+      end_date: "2026-11-19",
+      days_count: 3,
+      reason: "Personal leave",
+      status: "approved",
+      reviewed_by: "user-admin-master",
+      review_comment: "Approved.",
+      reviewed_at: "2026-11-17T09:00:00.000Z",
+      created_at: "2026-11-16T18:00:00.000Z"
     }
   ];
   const attendance_corrections = [
@@ -78563,6 +76237,26 @@ function getDb() {
       const content = fs.readFileSync(DB_FILE, "utf-8");
       const parsed = JSON.parse(content);
       if (parsed && Array.isArray(parsed.users) && parsed.users.length > 0 && Array.isArray(parsed.departments)) {
+        parsed.work_updates = (parsed.work_updates || []).filter((w) => !w.id.startsWith("wu-user-"));
+        if (!parsed.leave_requests.some((l) => l.user_id === "user-abbas" && l.start_date === "2026-11-17")) {
+          parsed.leave_requests.push({
+            id: "leave-abbas-nov17-19-2026",
+            user_id: "user-abbas",
+            leave_type: "casual",
+            start_date: "2026-11-17",
+            end_date: "2026-11-19",
+            days_count: 3,
+            reason: "Personal leave",
+            status: "approved",
+            reviewed_by: "user-admin-master",
+            review_comment: "Approved.",
+            reviewed_at: "2026-11-17T09:00:00.000Z",
+            created_at: "2026-11-16T18:00:00.000Z"
+          });
+        }
+        parsed.attendance = (parsed.attendance || []).filter(
+          (a) => !(a.user_id === "user-abbas" && ["2026-11-17", "2026-11-18", "2026-11-19"].includes(a.work_date))
+        );
         dbInstance = parsed;
         return dbInstance;
       }
@@ -78576,10 +76270,12 @@ var isTiDBActive = false;
 function isTiDBConnected() {
   return isTiDBActive;
 }
+var tempWriteCounter = 0;
 function saveDbLocalOnly(data) {
   dbInstance = data;
   try {
-    const tempFile = `${DB_FILE}.tmp.${Date.now()}`;
+    tempWriteCounter = (tempWriteCounter + 1) % 1e5;
+    const tempFile = `${DB_FILE}.tmp.${Date.now()}.${tempWriteCounter}`;
     fs.writeFileSync(tempFile, JSON.stringify(data, null, 2), "utf-8");
     fs.renameSync(tempFile, DB_FILE);
   } catch (err) {
@@ -78592,6 +76288,7 @@ function saveDbLocalOnly(data) {
 }
 var isSyncingToTiDB = false;
 var pendingSyncData = null;
+var syncDebounceTimer = null;
 async function runSerializedTiDBSync(data) {
   if (isSyncingToTiDB) {
     pendingSyncData = data;
@@ -78615,9 +76312,15 @@ async function runSerializedTiDBSync(data) {
 async function saveDb(data) {
   saveDbLocalOnly(data);
   if (isTiDBActive) {
-    runSerializedTiDBSync(data).catch((err) => {
-      console.warn("[TiDB] Background saveDb sync error:", err?.message || err);
-    });
+    if (syncDebounceTimer) {
+      clearTimeout(syncDebounceTimer);
+    }
+    syncDebounceTimer = setTimeout(() => {
+      syncDebounceTimer = null;
+      runSerializedTiDBSync(data).catch((err) => {
+        console.warn("[TiDB] Background saveDb sync error:", err?.message || err);
+      });
+    }, 200);
   }
 }
 async function initDatabase() {
@@ -78632,13 +76335,59 @@ async function initDatabase() {
     if (ok) {
       isTiDBActive = true;
       const tidbData = await loadAllFromTiDB();
-      const hasRealSheetUsers = tidbData && tidbData.users.some((u) => u.email === "ehsaanehsaan61@gmail.com");
-      if (tidbData && tidbData.users && tidbData.users.length > 0) {
+      if (!tidbData) {
+        console.warn("[Database] \u26A0\uFE0F Could not load data from TiDB Cloud. Falling back to local JSON store without overwriting data.");
+        isTiDBActive = false;
+        return { engine: "json", message: "TiDB query failed. Operating in local JSON storage mode." };
+      }
+      if (tidbData.users && tidbData.users.length > 0) {
+        tidbData.work_updates = (tidbData.work_updates || []).filter((w) => !w.id.startsWith("wu-user-"));
+        if (!tidbData.leave_requests.some((l) => l.user_id === "user-abbas" && l.start_date === "2026-11-17")) {
+          tidbData.leave_requests.push({
+            id: "leave-abbas-nov17-19-2026",
+            user_id: "user-abbas",
+            leave_type: "casual",
+            start_date: "2026-11-17",
+            end_date: "2026-11-19",
+            days_count: 3,
+            reason: "Personal leave",
+            status: "approved",
+            reviewed_by: "user-admin-master",
+            review_comment: "Approved.",
+            reviewed_at: "2026-11-17T09:00:00.000Z",
+            created_at: "2026-11-16T18:00:00.000Z"
+          });
+        }
+        tidbData.attendance = (tidbData.attendance || []).filter(
+          (a) => !(a.user_id === "user-abbas" && ["2026-11-17", "2026-11-18", "2026-11-19"].includes(a.work_date))
+        );
         dbInstance = tidbData;
         saveDbLocalOnly(dbInstance);
-        console.log(`[Database] \u2601\uFE0F Loaded ${dbInstance.users.length} users and ${dbInstance.attendance.length} attendance rows from TiDB Cloud.`);
+        try {
+          const pool2 = getPool();
+          pool2.query("DELETE FROM work_updates WHERE id LIKE 'wu-user-%'").catch(() => {
+          });
+          pool2.query("DELETE FROM attendance WHERE user_id = 'user-abbas' AND work_date IN ('2026-11-17', '2026-11-18', '2026-11-19')").catch(() => {
+          });
+          pool2.query(
+            `INSERT INTO leave_requests (id, user_id, leave_type, start_date, end_date, days_count, reason, status, reviewed_by, review_comment, reviewed_at, created_at)
+             VALUES ('leave-abbas-nov17-19-2026', 'user-abbas', 'casual', '2026-11-17', '2026-11-19', 3, 'Personal leave', 'approved', 'user-admin-master', 'Approved.', '2026-11-17 09:00:00', '2026-11-16 18:00:00')
+             ON DUPLICATE KEY UPDATE status = VALUES(status)`
+          ).catch(() => {
+          });
+        } catch {
+        }
+        console.log(`[Database] \u2601\uFE0F Loaded ${dbInstance.users.length} users, ${dbInstance.attendance.length} attendance rows, and ${dbInstance.work_updates.length} real work updates.`);
         return { engine: "tidb", message: "Connected to TiDB Cloud and loaded active dataset." };
       } else {
+        const localDb = getDb();
+        if (localDb.users && localDb.users.length > 0) {
+          console.log("[Database] \u2601\uFE0F TiDB tables empty. Syncing existing local dataset to TiDB Cloud...");
+          dbInstance = localDb;
+          await syncAllToTiDB(dbInstance);
+          console.log("[Database] \u2705 TiDB Cloud synced from local dataset.");
+          return { engine: "tidb", message: "Connected to TiDB Cloud and synced local dataset." };
+        }
         console.log("[Database] \u2601\uFE0F TiDB tables empty. Initializing initial seed dataset...");
         dbInstance = generateInitialSeed();
         saveDbLocalOnly(dbInstance);
@@ -78805,19 +76554,55 @@ function enrichCorrection(rec) {
   };
 }
 function calculateAttendanceStatus(checkInDate, settings) {
-  const [startH, startM] = settings.work_start_time.split(":").map(Number);
-  const graceMinutes = settings.grace_period_minutes || 15;
-  const scheduledStart = new Date(checkInDate);
-  scheduledStart.setHours(startH, startM, 0, 0);
-  const graceThreshold = new Date(scheduledStart.getTime() + graceMinutes * 60 * 1e3);
-  const isLate = checkInDate > graceThreshold;
-  return {
-    status: isLate ? "late" : "present",
-    isLate
-  };
+  const tz = settings.timezone || "Asia/Kolkata";
+  const [startH, startM] = String(settings.work_start_time || "09:00").split(":").map(Number);
+  const graceMinutes = Number(settings.grace_period_minutes ?? 15);
+  const thresholdMinutes = (Number.isFinite(startH) ? startH : 9) * 60 + (Number.isFinite(startM) ? startM : 0) + graceMinutes;
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: tz,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: false
+    }).formatToParts(checkInDate);
+    const h2 = Number(parts.find((p) => p.type === "hour")?.value ?? checkInDate.getHours());
+    const m2 = Number(parts.find((p) => p.type === "minute")?.value ?? checkInDate.getMinutes());
+    const s2 = Number(parts.find((p) => p.type === "second")?.value ?? checkInDate.getSeconds());
+    const currentSeconds = (h2 === 24 ? 0 : h2) * 3600 + m2 * 60 + s2;
+    const isLate = currentSeconds > thresholdMinutes * 60;
+    return {
+      status: isLate ? "late" : "present",
+      isLate
+    };
+  } catch {
+    const scheduledStart = new Date(checkInDate);
+    scheduledStart.setHours(startH || 9, startM || 0, 0, 0);
+    const graceThreshold = new Date(scheduledStart.getTime() + graceMinutes * 60 * 1e3);
+    const isLate = checkInDate > graceThreshold;
+    return {
+      status: isLate ? "late" : "present",
+      isLate
+    };
+  }
 }
 function getTodayStr() {
   return getTodayDateString();
+}
+function getISTDateString(date) {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(date);
+  } catch {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
 }
 
 // server/auth.ts
@@ -79438,6 +77223,17 @@ var auth_default = router2;
 // server/routes/attendance.ts
 var import_express3 = __toESM(require_express2(), 1);
 var router3 = (0, import_express3.Router)();
+async function persistAttendanceDirect(record) {
+  const db = getDb();
+  saveDbLocalOnly(db);
+  await Promise.race([
+    upsertAttendanceInTiDB(record).catch((err) => {
+      console.warn("[TiDB] Direct attendance upsert warning:", err?.message || err);
+      return false;
+    }),
+    new Promise((resolve) => setTimeout(resolve, 2500))
+  ]);
+}
 router3.post("/check-in", authenticate, async (req, res) => {
   const db = getDb();
   const userId = req.user.id;
@@ -79477,8 +77273,7 @@ router3.post("/check-in", authenticate, async (req, res) => {
     updated_at: nowIso
   };
   db.attendance.unshift(newRecord);
-  await upsertAttendanceInTiDB(newRecord);
-  await saveDb(db);
+  await persistAttendanceDirect(newRecord);
   const recipients = db.users.filter(
     (u) => u.role === "admin" || req.user.manager_id && u.id === req.user.manager_id
   );
@@ -79512,14 +77307,6 @@ router3.post("/check-out", authenticate, async (req, res) => {
   let record = db.attendance.find(
     (a) => a.user_id === userId && a.work_date === today
   );
-  if (!record || record.check_out) {
-    const openRecord = db.attendance.find(
-      (a) => a.user_id === userId && !a.check_out
-    );
-    if (openRecord) {
-      record = openRecord;
-    }
-  }
   if (!record) {
     res.status(400).json({
       success: false,
@@ -79537,10 +77324,11 @@ router3.post("/check-out", authenticate, async (req, res) => {
   }
   const now = /* @__PURE__ */ new Date();
   const nowIso = now.toISOString();
-  const checkInIso = record.check_in.includes("T") ? record.check_in : record.check_in.replace(" ", "T") + "Z";
+  const checkInIso = normalizeIsoDateTime(record.check_in) || record.check_in;
   const checkInTime = new Date(checkInIso);
-  const diffMs = Math.max(0, now.getTime() - checkInTime.getTime());
+  const diffMs = isNaN(checkInTime.getTime()) ? 6e4 : Math.max(0, now.getTime() - checkInTime.getTime());
   const totalMinutes = Math.max(1, Math.round(diffMs / (1e3 * 60)));
+  record.check_in = checkInIso;
   record.check_out = nowIso;
   record.total_minutes = totalMinutes;
   record.updated_at = nowIso;
@@ -79549,8 +77337,7 @@ router3.post("/check-out", authenticate, async (req, res) => {
     record.status = "half_day";
     record.notes = (record.notes ? record.notes + "; " : "") + "Shift under 4 hours (Half Day)";
   }
-  await upsertAttendanceInTiDB(record);
-  await saveDb(db);
+  await persistAttendanceDirect(record);
   const checkoutRecipients = db.users.filter(
     (u) => u.role === "admin" || req.user.manager_id && u.id === req.user.manager_id
   );
@@ -79577,29 +77364,44 @@ router3.post("/check-out", authenticate, async (req, res) => {
     attendance: enrichAttendance(record)
   });
 });
-router3.get("/today", authenticate, (req, res) => {
+router3.get("/today", authenticate, async (req, res) => {
   const db = getDb();
   const userId = req.user.id;
   const today = getTodayStr();
-  let record = db.attendance.find(
+  const danglingPastRecords = db.attendance.filter(
+    (a) => a.user_id === userId && a.work_date < today && !a.check_out
+  );
+  if (danglingPastRecords.length > 0) {
+    const nowMs = Date.now();
+    for (const d of danglingPastRecords) {
+      const checkInIso = normalizeIsoDateTime(d.check_in) || d.check_in;
+      const inDate = new Date(checkInIso);
+      const inMs = isNaN(inDate.getTime()) ? nowMs - 8 * 60 * 60 * 1e3 : inDate.getTime();
+      const autoOutMs = Math.min(nowMs, inMs + 8 * 60 * 60 * 1e3);
+      d.check_in = checkInIso;
+      d.check_out = new Date(autoOutMs).toISOString();
+      d.total_minutes = Math.max(1, Math.round((autoOutMs - inMs) / (1e3 * 60)));
+      if (!d.notes || !d.notes.includes("Auto-closed shift")) {
+        d.notes = (d.notes ? d.notes + "; " : "") + "Auto-closed shift";
+      }
+      d.updated_at = new Date(nowMs).toISOString();
+      upsertAttendanceInTiDB(d).catch(() => {
+      });
+    }
+    saveDbLocalOnly(db);
+  }
+  const record = db.attendance.find(
     (a) => a.user_id === userId && a.work_date === today
   );
-  if (!record) {
-    const openRecord = db.attendance.find(
-      (a) => a.user_id === userId && !a.check_out
-    );
-    if (openRecord) {
-      record = openRecord;
-    }
-  }
   let currentDurationMinutes = 0;
   if (record) {
     if (record.check_out) {
       currentDurationMinutes = record.total_minutes;
     } else {
-      const start = new Date(record.check_in).getTime();
+      const checkInIso = normalizeIsoDateTime(record.check_in) || record.check_in;
+      const start = new Date(checkInIso).getTime();
       const now = Date.now();
-      currentDurationMinutes = Math.max(0, Math.round((now - start) / (1e3 * 60)));
+      currentDurationMinutes = isNaN(start) ? 0 : Math.max(0, Math.round((now - start) / (1e3 * 60)));
     }
   }
   res.json({
@@ -79728,12 +77530,12 @@ router3.patch(["/admin/attendance/:id", "/attendance/:id"], authenticate, requir
   if (status) record.status = status;
   if (notes !== void 0) record.notes = notes;
   if (record.check_in && record.check_out) {
-    const inTime = new Date(record.check_in).getTime();
-    const outTime = new Date(record.check_out).getTime();
-    record.total_minutes = Math.max(0, Math.round((outTime - inTime) / (1e3 * 60)));
+    const inTime = new Date(normalizeIsoDateTime(record.check_in) || record.check_in).getTime();
+    const outTime = new Date(normalizeIsoDateTime(record.check_out) || record.check_out).getTime();
+    record.total_minutes = !isNaN(inTime) && !isNaN(outTime) ? Math.max(0, Math.round((outTime - inTime) / (1e3 * 60))) : record.total_minutes;
   }
   record.updated_at = (/* @__PURE__ */ new Date()).toISOString();
-  await saveDb(db);
+  await persistAttendanceDirect(record);
   logAudit(
     { id: req.user.id, name: req.user.name },
     "ADMIN_MANUAL_ATTENDANCE_UPDATE",
@@ -80324,10 +78126,14 @@ router6.get(["/dashboard-stats", "/dashboard/stats"], authenticate, requireRole(
   const presentToday = todayRecords.length;
   const currentlyWorking = todayRecords.filter((a) => !a.check_out).length;
   const incompleteToday = todayRecords.filter((a) => a.status === "incomplete").length;
-  const activeLeaves = db.leave_requests.filter(
-    (l) => l.status === "approved" && today >= l.start_date && today <= l.end_date
+  const todayUserIdsSet = new Set(todayRecords.map((a) => a.user_id));
+  const nonAdminActiveIds = new Set(totalUsers.filter((u) => u.role !== "admin").map((u) => u.id));
+  const onLeaveUserIds = new Set(
+    db.leave_requests.filter(
+      (l) => l.status === "approved" && today >= l.start_date && today <= l.end_date && nonAdminActiveIds.has(l.user_id) && !todayUserIdsSet.has(l.user_id)
+    ).map((l) => l.user_id)
   );
-  const onLeaveToday = activeLeaves.length;
+  const onLeaveToday = onLeaveUserIds.size;
   const nonAdminActiveCount = employees.length + interns.length;
   const absentToday = Math.max(0, nonAdminActiveCount - presentToday - onLeaveToday);
   const attendanceRate = nonAdminActiveCount > 0 ? Math.round(presentToday / nonAdminActiveCount * 100) : 100;
@@ -80351,9 +78157,8 @@ router6.get(["/dashboard-stats", "/dashboard/stats"], authenticate, requireRole(
   const trendDays = [];
   const curr = /* @__PURE__ */ new Date();
   for (let i2 = 6; i2 >= 0; i2--) {
-    const d = new Date(curr);
-    d.setDate(d.getDate() - i2);
-    const dateStr = d.toISOString().split("T")[0];
+    const d = new Date(curr.getTime() - i2 * 24 * 60 * 60 * 1e3);
+    const dateStr = getISTDateString(d);
     const dayRecords = db.attendance.filter((a) => a.work_date === dateStr);
     const dayPresent = dayRecords.length;
     const dayLate = dayRecords.filter((a) => a.status === "late").length;

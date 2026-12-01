@@ -1,4 +1,5 @@
 import { AttendanceRecord } from '../types';
+import { getTodayISTDate } from './time';
 
 export interface TodayAttendanceState {
   record: AttendanceRecord | null;
@@ -6,23 +7,14 @@ export interface TodayAttendanceState {
 }
 
 const CACHE_KEY = 'buildrex_today_attendance_cache';
+export const ATTENDANCE_UPDATED_EVENT = 'buildrex:attendance-updated';
 
 export function getTodayDateKey(): string {
-  try {
-    return new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Kolkata',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).format(new Date());
-  } catch {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  }
+  return getTodayISTDate();
 }
 
 export function getCachedTodayAttendance(userId?: string): TodayAttendanceState {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || !userId) {
     return { record: null, status_summary: 'Not Started' };
   }
   try {
@@ -30,7 +22,7 @@ export function getCachedTodayAttendance(userId?: string): TodayAttendanceState 
     if (!raw) return { record: null, status_summary: 'Not Started' };
     const parsed = JSON.parse(raw);
     const today = getTodayDateKey();
-    if (parsed && parsed.work_date === today && (!userId || parsed.user_id === userId)) {
+    if (parsed && parsed.work_date === today && parsed.user_id === userId) {
       return {
         record: parsed.record || null,
         status_summary: parsed.status_summary || 'Not Started',
@@ -44,9 +36,10 @@ export function getCachedTodayAttendance(userId?: string): TodayAttendanceState 
 
 export function setCachedTodayAttendance(
   userId: string | undefined,
-  state: TodayAttendanceState
+  state: TodayAttendanceState,
+  emitEvent = true
 ): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !userId) return;
   try {
     const today = getTodayDateKey();
     localStorage.setItem(
@@ -59,7 +52,23 @@ export function setCachedTodayAttendance(
         saved_at: Date.now(),
       })
     );
+    if (emitEvent) {
+      window.dispatchEvent(
+        new CustomEvent(ATTENDANCE_UPDATED_EVENT, {
+          detail: { userId, state },
+        })
+      );
+    }
   } catch {
     // ignore storage quota / access errors
+  }
+}
+
+export function clearCachedTodayAttendance(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem(CACHE_KEY);
+  } catch {
+    // ignore
   }
 }

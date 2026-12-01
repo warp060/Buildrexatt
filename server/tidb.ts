@@ -397,7 +397,8 @@ function toSqlDateTime(isoStr: string | null | undefined): string | null {
   if (!isoStr) return null;
   const s = String(isoStr).trim();
   if (!s) return null;
-  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/.test(s)) {
+  // Naive datetime without timezone suffix: already UTC MySQL format
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d+)?$/.test(s)) {
     return s.replace('T', ' ').slice(0, 19);
   }
   try {
@@ -548,29 +549,35 @@ export async function loadAllFromTiDB(): Promise<{
 
     const defaultSettings: CompanySettings = {
       id: 1,
-      company_name: 'BUILDREX Technologies Inc.',
-      work_start_time: '09:00:00',
-      work_end_time: '18:00:00',
+      company_name: 'BUILDREX Technologies',
+      work_start_time: '09:00',
+      work_end_time: '18:00',
       grace_period_minutes: 15,
       half_day_minutes: 240,
       full_day_minutes: 480,
-      timezone: 'America/Los_Angeles',
+      timezone: 'Asia/Kolkata',
       allow_breaks: true,
       updated_at: new Date().toISOString(),
+    };
+
+    const normalizeTimeHHMM = (val: any, fallback: string): string => {
+      const s = String(val || '').trim();
+      const match = s.match(/^(\d{2}:\d{2})/);
+      return match ? match[1] : fallback;
     };
 
     const company_settings: CompanySettings = settingsRows[0]
       ? {
           id: Number(settingsRows[0].id) || 1,
           company_name: settingsRows[0].company_name,
-          work_start_time: settingsRows[0].work_start_time,
-          work_end_time: settingsRows[0].work_end_time,
+          work_start_time: normalizeTimeHHMM(settingsRows[0].work_start_time, '09:00'),
+          work_end_time: normalizeTimeHHMM(settingsRows[0].work_end_time, '18:00'),
           grace_period_minutes: settingsRows[0].grace_period_minutes,
           half_day_minutes: settingsRows[0].half_day_minutes,
           full_day_minutes: settingsRows[0].full_day_minutes,
-          timezone: settingsRows[0].timezone,
+          timezone: settingsRows[0].timezone || 'Asia/Kolkata',
           allow_breaks: Boolean(settingsRows[0].allow_breaks),
-          updated_at: settingsRows[0].updated_at || new Date().toISOString(),
+          updated_at: toIsoDateTime(settingsRows[0].updated_at) || new Date().toISOString(),
         }
       : defaultSettings;
 
@@ -667,9 +674,9 @@ export async function loadAllFromTiDB(): Promise<{
         title: r.title,
         message: r.message,
         type: r.type,
-        read_at: r.read_at || null,
+        read_at: toIsoDateTime(r.read_at),
         link: r.link || null,
-        created_at: r.created_at,
+        created_at: toIsoDateTime(r.created_at) || r.created_at,
       })),
       audit_logs: auditRows.map((r: any) => {
         let details = null;
@@ -689,7 +696,7 @@ export async function loadAllFromTiDB(): Promise<{
           entity_id: r.entity_id,
           details,
           ip_address: r.ip_address || '127.0.0.1',
-          created_at: r.created_at,
+          created_at: toIsoDateTime(r.created_at) || r.created_at,
         };
       }),
       company_settings,
@@ -794,7 +801,7 @@ export async function syncAllToTiDB(data: {
         a.ip_address || null,
         a.notes || null,
       ]),
-      'check_out=VALUES(check_out), total_minutes=VALUES(total_minutes), status=VALUES(status), notes=VALUES(notes)'
+      'check_in=VALUES(check_in), check_out=VALUES(check_out), total_minutes=VALUES(total_minutes), status=VALUES(status), notes=VALUES(notes)'
     );
 
     // 4. Work Updates

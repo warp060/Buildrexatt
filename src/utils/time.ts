@@ -92,6 +92,39 @@ export function formatWorkingDurationDetailed(totalMinutes: number): string {
 /**
  * Formats a timestamp into friendly date and time (e.g. "Oct 27, 07:06 PM" or "07:06 PM")
  */
+export function getTodayISTDate(offsetDays = 0): string {
+  const target = offsetDays === 0 ? new Date() : new Date(Date.now() + offsetDays * 24 * 60 * 60 * 1000);
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(target);
+  } catch {
+    return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`;
+  }
+}
+
+export function formatCalendarDayShort(dateStr: string): string {
+  if (!dateStr) return '';
+  const d = new Date(`${dateStr.slice(0, 10)}T12:00:00`);
+  if (isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-US', { weekday: 'short' });
+}
+
+export function formatTimeHHMM(val?: string | null): string {
+  if (!val) return '--:--';
+  const parts = String(val).trim().split(':');
+  if (parts.length < 2) return val;
+  const h = Number(parts[0]);
+  const m = Number(parts[1]);
+  if (isNaN(h) || isNaN(m)) return val;
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${ampm}`;
+}
+
 export function formatDateTime(val?: string | null): string {
   if (!val) return '--';
   const d = parseAttendanceDate(val);

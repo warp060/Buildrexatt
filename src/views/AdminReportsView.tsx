@@ -3,19 +3,15 @@ import { api } from '../api';
 import { AttendanceRecord, WorkUpdate, Department } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { Download, Printer, Filter, Calendar, BarChart3, FileSpreadsheet } from 'lucide-react';
-import { formatClockTime } from '../utils/time';
+import { formatClockTime, getTodayISTDate } from '../utils/time';
 
 import { useToast } from '../context/ToastContext';
 
 export const AdminReportsView: React.FC = () => {
   const { showToast } = useToast();
   const [reportType, setReportType] = useState<'attendance' | 'work_updates'>('attendance');
-  const [startDate, setStartDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() - 14);
-    return d.toISOString().split('T')[0];
-  });
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(() => getTodayISTDate(-14));
+  const [endDate, setEndDate] = useState(() => getTodayISTDate());
   const [roleFilter, setRoleFilter] = useState('all');
   const [deptFilter, setDeptFilter] = useState('all');
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -93,8 +89,8 @@ export const AdminReportsView: React.FC = () => {
         `"${(r.role || '').replace(/"/g, '""')}"`,
         `"${(r.department_name || '').replace(/"/g, '""')}"`,
         `"${r.work_date}"`,
-        `"${r.check_in}"`,
-        `"${r.check_out || 'Active'}"`,
+        `"${formatClockTime(r.check_in)}"`,
+        `"${r.check_out ? formatClockTime(r.check_out) : 'Active'}"`,
         `"${(r.total_minutes / 60).toFixed(2)}"`,
         `"${r.status}"`,
         `"${(r.notes || '').replace(/"/g, '""')}"`,

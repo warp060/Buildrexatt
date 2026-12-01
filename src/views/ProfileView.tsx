@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../api';
 import { User, Lock, Phone, Mail, Building, Calendar, Shield, CheckCircle2, AlertCircle, Camera, Upload, Trash2, Loader2, Eye, EyeOff, KeyRound } from 'lucide-react';
@@ -14,6 +14,13 @@ export const ProfileView: React.FC = () => {
   const [isUpdatingProfile, setIsUpdatingProfile] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [profileMsg, setProfileMsg] = useState<{ success?: boolean; message?: string }>({});
+
+  useEffect(() => {
+    if (user) {
+      setName(user.name || '');
+      setPhone(user.phone || '');
+    }
+  }, [user?.id, user?.name, user?.phone]);
 
   const compressAndCropImage = (file: File, maxDim = 320): Promise<string> => {
     return new Promise((resolve, reject) => {

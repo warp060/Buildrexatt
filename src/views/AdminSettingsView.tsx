@@ -70,11 +70,11 @@ export const AdminSettingsView: React.FC<AdminSettingsViewProps> = ({ onNavigate
       if (meRes.success && meRes.company_settings) {
         setSettings(meRes.company_settings);
         setCompanyName(meRes.company_settings.company_name);
-        setStartTime(meRes.company_settings.work_start_time);
-        setEndTime(meRes.company_settings.work_end_time);
+        setStartTime(String(meRes.company_settings.work_start_time || '09:00').slice(0, 5));
+        setEndTime(String(meRes.company_settings.work_end_time || '18:00').slice(0, 5));
         setGracePeriod(meRes.company_settings.grace_period_minutes);
         setHalfDayMinutes(meRes.company_settings.half_day_minutes);
-        setTimezone(meRes.company_settings.timezone);
+        setTimezone(meRes.company_settings.timezone || 'Asia/Kolkata');
         setAllowBreaks(meRes.company_settings.allow_breaks);
       }
       if (deptsRes.success) {

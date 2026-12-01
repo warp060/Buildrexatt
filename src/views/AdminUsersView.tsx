@@ -8,6 +8,7 @@ import { Search, UserPlus, Edit2, Key, CheckCircle2, AlertCircle, Shield, Gradua
 
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
+import { getTodayISTDate } from '../utils/time';
 
 export const AdminUsersView: React.FC = () => {
   const { user: currentUser } = useAuth();
@@ -104,7 +105,7 @@ export const AdminUsersView: React.FC = () => {
     setFormDeptId(departments[0]?.id || '');
     setFormPosition('Innovation Intern');
     setFormPhone('');
-    setFormJoiningDate(new Date().toISOString().split('T')[0]);
+    setFormJoiningDate(getTodayISTDate());
     setFormStatus('active');
     setFormFeedback({});
     setIsModalOpen(true);

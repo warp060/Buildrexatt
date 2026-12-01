@@ -2,9 +2,11 @@ import { Router, Response } from 'express';
 import {
   getDb,
   saveDb,
+  saveDbLocalOnly,
   getTodayStr,
   calculateAttendanceStatus,
   enrichAttendance,
+  normalizeIsoDateTime,
   logAudit,
   createNotification,
 } from '../db';
@@ -13,6 +15,22 @@ import { AttendanceRecord } from '../types';
 import { upsertAttendanceInTiDB } from '../tidb';
 
 const router = Router();
+
+/**
+ * Persist an attendance change locally (<1ms) and sync directly to TiDB Cloud
+ * with a bounded timeout so serverless deployments persist reliably without UI lag.
+ */
+async function persistAttendanceDirect(record: AttendanceRecord): Promise<void> {
+  const db = getDb();
+  saveDbLocalOnly(db);
+  await Promise.race([
+    upsertAttendanceInTiDB(record).catch((err) => {
+      console.warn('[TiDB] Direct attendance upsert warning:', err?.message || err);
+      return false;
+    }),
+    new Promise((resolve) => setTimeout(resolve, 2500)),
+  ]);
+}
 
 // POST /api/attendance/check-in
 router.post('/check-in', authenticate, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
@@ -62,10 +80,7 @@ router.post('/check-in', authenticate, async (req: AuthenticatedRequest, res: Re
   };
 
   db.attendance.unshift(newRecord);
-  saveDb(db);
-  upsertAttendanceInTiDB(newRecord).catch((err) => {
-    console.warn('[TiDB] Background attendance check-in upsert warning:', err?.message || err);
-  });
+  await persistAttendanceDirect(newRecord);
 
   // Notify admins and manager in real-time
   const recipients = db.users.filter(
@@ -129,11 +144,12 @@ router.post('/check-out', authenticate, async (req: AuthenticatedRequest, res: R
 
   const now = new Date();
   const nowIso = now.toISOString();
-  const checkInIso = record.check_in.includes('T') ? record.check_in : record.check_in.replace(' ', 'T') + 'Z';
+  const checkInIso = normalizeIsoDateTime(record.check_in) || record.check_in;
   const checkInTime = new Date(checkInIso);
-  const diffMs = Math.max(0, now.getTime() - checkInTime.getTime());
+  const diffMs = isNaN(checkInTime.getTime()) ? 60000 : Math.max(0, now.getTime() - checkInTime.getTime());
   const totalMinutes = Math.max(1, Math.round(diffMs / (1000 * 60)));
 
+  record.check_in = checkInIso;
   record.check_out = nowIso;
   record.total_minutes = totalMinutes;
   record.updated_at = nowIso;
@@ -145,13 +161,8 @@ router.post('/check-out', authenticate, async (req: AuthenticatedRequest, res: R
     record.notes = (record.notes ? record.notes + '; ' : '') + 'Shift under 4 hours (Half Day)';
   }
 
-  // 1. Instant local persistence and background serialized TiDB Cloud sync
-  saveDb(db);
-
-  // 2. Direct fast background upsert to TiDB Cloud
-  upsertAttendanceInTiDB(record).catch((err) => {
-    console.warn('[TiDB] Direct attendance upsert warning on checkout:', err?.message || err);
-  });
+  // Persist immediately locally and directly to TiDB Cloud
+  await persistAttendanceDirect(record);
 
   // Notify admins and manager in real-time
   const checkoutRecipients = db.users.filter(
@@ -189,21 +200,27 @@ router.get('/today', authenticate, async (req: AuthenticatedRequest, res: Respon
   const userId = req.user!.id;
   const today = getTodayStr();
 
-  // Auto-close any unclosed sessions from previous days (> 16 hours or previous calendar days)
+  // Auto-close any unclosed sessions from previous days so stale check-ins never block today
   const danglingPastRecords = db.attendance.filter(
     (a) => a.user_id === userId && a.work_date < today && !a.check_out
   );
   if (danglingPastRecords.length > 0) {
+    const nowMs = Date.now();
     for (const d of danglingPastRecords) {
-      const inDate = new Date(d.check_in.includes('T') ? d.check_in : d.check_in.replace(' ', 'T') + 'Z');
-      const autoOutDate = new Date(inDate.getTime() + 8 * 60 * 60 * 1000); // 8 hours shift default
-      d.check_out = autoOutDate.toISOString();
-      d.total_minutes = 480;
-      d.notes = (d.notes ? d.notes + '; ' : '') + 'Auto-closed shift';
-      d.updated_at = new Date().toISOString();
-      await upsertAttendanceInTiDB(d).catch(() => {});
+      const checkInIso = normalizeIsoDateTime(d.check_in) || d.check_in;
+      const inDate = new Date(checkInIso);
+      const inMs = isNaN(inDate.getTime()) ? nowMs - 8 * 60 * 60 * 1000 : inDate.getTime();
+      const autoOutMs = Math.min(nowMs, inMs + 8 * 60 * 60 * 1000);
+      d.check_in = checkInIso;
+      d.check_out = new Date(autoOutMs).toISOString();
+      d.total_minutes = Math.max(1, Math.round((autoOutMs - inMs) / (1000 * 60)));
+      if (!d.notes || !d.notes.includes('Auto-closed shift')) {
+        d.notes = (d.notes ? d.notes + '; ' : '') + 'Auto-closed shift';
+      }
+      d.updated_at = new Date(nowMs).toISOString();
+      upsertAttendanceInTiDB(d).catch(() => {});
     }
-    await saveDb(db);
+    saveDbLocalOnly(db);
   }
 
   // Strictly look for today's attendance record
@@ -217,9 +234,10 @@ router.get('/today', authenticate, async (req: AuthenticatedRequest, res: Respon
     if (record.check_out) {
       currentDurationMinutes = record.total_minutes;
     } else {
-      const start = new Date(record.check_in).getTime();
+      const checkInIso = normalizeIsoDateTime(record.check_in) || record.check_in;
+      const start = new Date(checkInIso).getTime();
       const now = Date.now();
-      currentDurationMinutes = Math.max(0, Math.round((now - start) / (1000 * 60)));
+      currentDurationMinutes = isNaN(start) ? 0 : Math.max(0, Math.round((now - start) / (1000 * 60)));
     }
   }
 
@@ -389,13 +407,13 @@ router.patch(['/admin/attendance/:id', '/attendance/:id'], authenticate, require
 
   // Recalculate duration if check_in and check_out exist
   if (record.check_in && record.check_out) {
-    const inTime = new Date(record.check_in).getTime();
-    const outTime = new Date(record.check_out).getTime();
-    record.total_minutes = Math.max(0, Math.round((outTime - inTime) / (1000 * 60)));
+    const inTime = new Date(normalizeIsoDateTime(record.check_in) || record.check_in).getTime();
+    const outTime = new Date(normalizeIsoDateTime(record.check_out) || record.check_out).getTime();
+    record.total_minutes = !isNaN(inTime) && !isNaN(outTime) ? Math.max(0, Math.round((outTime - inTime) / (1000 * 60))) : record.total_minutes;
   }
 
   record.updated_at = new Date().toISOString();
-  await saveDb(db);
+  await persistAttendanceDirect(record);
 
   logAudit(
     { id: req.user!.id, name: req.user!.name },
