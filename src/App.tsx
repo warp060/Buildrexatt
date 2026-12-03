@@ -48,17 +48,33 @@ const SECTION_TITLES: Record<string, string> = {
 
 const MainWorkspace: React.FC = () => {
   const { user, isLoading } = useAuth();
-  const [currentTab, setCurrentTab] = useState<string>('dashboard');
+  const [currentTab, setCurrentTab] = useState<string>(() => {
+    try {
+      return sessionStorage.getItem('buildrex_active_tab') || 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  });
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Automatically switch default tab on login / role switch
-  useEffect(() => {
-    if (user?.role === 'admin') {
-      setCurrentTab('admin-dashboard');
-    } else {
-      setCurrentTab('dashboard');
+  const handleSetCurrentTab = (tab: string) => {
+    setCurrentTab(tab);
+    try {
+      sessionStorage.setItem('buildrex_active_tab', tab);
+    } catch {
+      // ignore
     }
-  }, [user?.role]);
+  };
+
+  // Switch default tab on login / role switch only when stored tab does not match the active role
+  useEffect(() => {
+    if (!user) return;
+    if (user.role === 'admin' && !currentTab.startsWith('admin-')) {
+      handleSetCurrentTab('admin-dashboard');
+    } else if (user.role !== 'admin' && currentTab.startsWith('admin-')) {
+      handleSetCurrentTab('dashboard');
+    }
+  }, [user?.id, user?.role]);
 
   if (isLoading) {
     return (
@@ -98,13 +114,13 @@ const MainWorkspace: React.FC = () => {
   const renderActiveView = () => {
     // Strict RBAC Guard: non-admin users can never view admin panel tabs
     if (currentTab.startsWith('admin-') && user.role !== 'admin') {
-      return <EmployeeDashboard onNavigateTab={(tab) => setCurrentTab(tab)} />;
+      return <EmployeeDashboard onNavigateTab={handleSetCurrentTab} />;
     }
 
     switch (currentTab) {
       // Employee & Intern Views
       case 'dashboard':
-        return <EmployeeDashboard onNavigateTab={(tab) => setCurrentTab(tab)} />;
+        return <EmployeeDashboard onNavigateTab={handleSetCurrentTab} />;
       case 'my-attendance':
         return <MyAttendanceView />;
       case 'work-updates':
@@ -118,7 +134,7 @@ const MainWorkspace: React.FC = () => {
 
       // Admin Views
       case 'admin-dashboard':
-        return <AdminDashboardView onNavigateTab={(tab) => setCurrentTab(tab)} />;
+        return <AdminDashboardView onNavigateTab={handleSetCurrentTab} />;
       case 'admin-attendance':
         return <AdminAttendanceView />;
       case 'admin-work-updates':
@@ -130,15 +146,15 @@ const MainWorkspace: React.FC = () => {
       case 'admin-reports':
         return <AdminReportsView />;
       case 'admin-settings':
-        return <AdminSettingsView onNavigateTab={(tab) => setCurrentTab(tab)} />;
+        return <AdminSettingsView onNavigateTab={handleSetCurrentTab} />;
       case 'admin-audit-logs':
         return <AdminAuditLogsView />;
 
       default:
         return user.role === 'admin' ? (
-          <AdminDashboardView onNavigateTab={(tab) => setCurrentTab(tab)} />
+          <AdminDashboardView onNavigateTab={handleSetCurrentTab} />
         ) : (
-          <EmployeeDashboard onNavigateTab={(tab) => setCurrentTab(tab)} />
+          <EmployeeDashboard onNavigateTab={handleSetCurrentTab} />
         );
     }
   };
@@ -149,14 +165,14 @@ const MainWorkspace: React.FC = () => {
       <Navbar
         onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)}
         currentSectionTitle={SECTION_TITLES[currentTab] || 'Workspace'}
-        onNavigateTab={(tab) => setCurrentTab(tab)}
+        onNavigateTab={handleSetCurrentTab}
       />
 
       {/* Main Body with Sidebar + Content */}
       <div className="flex-1 flex max-w-[1700px] w-full mx-auto">
         <Sidebar
           currentTab={currentTab}
-          setCurrentTab={setCurrentTab}
+          setCurrentTab={handleSetCurrentTab}
           isOpenMobile={isMobileSidebarOpen}
           onCloseMobile={() => setIsMobileSidebarOpen(false)}
         />
@@ -167,7 +183,7 @@ const MainWorkspace: React.FC = () => {
       </div>
 
       {/* Mobile Floating App Dock for Smartphones */}
-      <MobileDock currentTab={currentTab} setCurrentTab={setCurrentTab} />
+      <MobileDock currentTab={currentTab} setCurrentTab={handleSetCurrentTab} />
     </div>
   );
 };

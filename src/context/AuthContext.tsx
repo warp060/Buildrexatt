@@ -99,6 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, pass: string) => {
     clearCachedTodayAttendance();
+    try { sessionStorage.removeItem('buildrex_active_tab'); } catch {}
     const res = await api.login(email, pass);
     if (res.success && res.user) {
       if (res.token) {
@@ -118,6 +119,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // ignore
     } finally {
       clearCachedTodayAttendance();
+      try { sessionStorage.removeItem('buildrex_active_tab'); } catch {}
       localStorage.removeItem('buildrex_jwt');
       setUser(null);
       setNotifications([]);

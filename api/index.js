@@ -72469,55 +72469,195 @@ var buildrex_default = {
   ],
   attendance: [
     {
-      id: "att-1796134648412-xsibu",
-      user_id: "user-maleeha",
-      work_date: "2026-12-01",
-      check_in: "2026-12-01T14:17:28.000Z",
+      id: "att-1796302747592-dtsm6",
+      user_id: "user-abbas",
+      work_date: "2026-12-03",
+      check_in: "2026-12-03T12:59:07.587Z",
       check_out: null,
       total_minutes: 0,
       status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
+      created_at: "2026-12-03T12:59:07.587Z",
+      updated_at: "2026-12-03T12:59:07.587Z"
+    },
+    {
+      id: "att-1796276268021-q2chm",
+      user_id: "user-maleeha",
+      work_date: "2026-12-03",
+      check_in: "2026-12-03T05:37:48.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "present",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T05:38:39.000Z",
+      updated_at: "2026-12-03T05:38:39.000Z"
+    },
+    {
+      id: "att-1796273486028-uvdoz",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-12-03",
+      check_in: "2026-12-03T04:51:26.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "present",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T04:51:34.000Z",
+      updated_at: "2026-12-03T04:51:34.000Z"
+    },
+    {
+      id: "att-1796228377601-2gsa4",
+      user_id: "user-abbas",
+      work_date: "2026-12-02",
+      check_in: "2026-12-02T16:19:37.000Z",
+      check_out: "2026-12-03T00:19:37.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T16:19:43.000Z",
+      updated_at: "2026-12-03T12:58:59.151Z"
+    },
+    {
+      id: "att-1796208935478-f15ca",
+      user_id: "user-mushrath",
+      work_date: "2026-12-02",
+      check_in: "2026-12-02T10:55:35.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T10:55:40.000Z",
+      updated_at: "2026-12-02T10:55:40.000Z"
+    },
+    {
+      id: "att-1796206854329-ehnhj",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-12-02",
+      check_in: "2026-12-02T10:20:54.000Z",
+      check_out: "2026-12-02T14:00:29.000Z",
+      total_minutes: 220,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T10:21:00.000Z",
+      updated_at: "2026-12-02T14:00:35.000Z"
+    },
+    {
+      id: "att-1796203862328-d0teo",
+      user_id: "user-maleeha",
+      work_date: "2026-12-02",
+      check_in: "2026-12-02T09:31:02.000Z",
+      check_out: "2026-12-02T17:31:02.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T09:31:10.000Z",
+      updated_at: "2026-12-03T05:37:32.000Z"
+    },
+    {
+      id: "att-1796191695007-76lq0",
+      user_id: "user-aysha",
+      work_date: "2026-12-02",
+      check_in: "2026-12-02T06:08:43.000Z",
+      check_out: "2026-12-02T06:08:52.000Z",
+      total_minutes: 1,
+      status: "half_day",
+      notes: "Shift under 4 hours (Half Day)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T06:08:24.000Z",
+      updated_at: "2026-12-02T06:08:53.000Z"
+    },
+    {
+      id: "att-1796190192420-6xc92",
+      user_id: "user-sumaiya",
+      work_date: "2026-12-02",
+      check_in: "2026-12-02T05:43:12.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "present",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T05:43:12.000Z",
+      updated_at: "2026-12-02T05:43:12.000Z"
+    },
+    {
+      id: "att-1796189999024-9r461",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-12-02",
+      check_in: "2026-12-02T05:39:59.000Z",
+      check_out: "2026-12-02T17:31:20.000Z",
+      total_minutes: 711,
+      status: "present",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T05:40:12.000Z",
+      updated_at: "2026-12-02T17:31:27.000Z"
+    },
+    {
+      id: "att-1796138379297-23z7l",
+      user_id: "user-mushrath",
+      work_date: "2026-12-01",
+      check_in: "2026-12-01T15:19:39.000Z",
+      check_out: "2026-12-01T23:19:39.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T15:19:39.000Z",
+      updated_at: "2026-12-02T10:55:40.000Z"
+    },
+    {
+      id: "att-1796134648412-xsibu",
+      user_id: "user-maleeha",
+      work_date: "2026-12-01",
+      check_in: "2026-12-01T14:17:28.000Z",
+      check_out: "2026-12-01T17:52:44.000Z",
+      total_minutes: 215,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
       created_at: "2026-12-01T14:17:33.000Z",
-      updated_at: "2026-12-01T14:17:33.000Z"
+      updated_at: "2026-12-01T17:55:35.000Z"
     },
     {
       id: "att-1796129089618-3cfpx",
       user_id: "user-abbas",
       work_date: "2026-12-01",
       check_in: "2026-12-01T12:44:49.000Z",
-      check_out: null,
-      total_minutes: 0,
+      check_out: "2026-12-01T15:08:54.000Z",
+      total_minutes: 144,
       status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
       created_at: "2026-12-01T12:45:41.000Z",
-      updated_at: "2026-12-01T12:45:41.000Z"
+      updated_at: "2026-12-01T15:08:54.000Z"
     },
     {
       id: "att-1796128973567-f1ie5",
       user_id: "user-1793287370582-karo",
       work_date: "2026-12-01",
       check_in: "2026-12-01T12:42:53.000Z",
-      check_out: null,
-      total_minutes: 0,
+      check_out: "2026-12-01T20:42:53.000Z",
+      total_minutes: 480,
       status: "late",
-      notes: "Late arrival (checked in after grace window)",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
       ip_address: "127.0.0.1",
       created_at: "2026-12-01T12:42:53.000Z",
-      updated_at: "2026-12-01T12:42:53.000Z"
+      updated_at: "2026-12-02T10:20:48.000Z"
     },
     {
       id: "att-1796105471392-7c64f",
       user_id: "user-sumaiya",
       work_date: "2026-12-01",
       check_in: "2026-12-01T06:11:11.000Z",
-      check_out: null,
-      total_minutes: 0,
+      check_out: "2026-12-01T14:11:11.000Z",
+      total_minutes: 480,
       status: "present",
+      notes: "Auto-closed shift",
       ip_address: "127.0.0.1",
       created_at: "2026-12-01T06:11:16.000Z",
-      updated_at: "2026-12-01T06:11:16.000Z"
+      updated_at: "2026-12-02T05:43:08.000Z"
     },
     {
       id: "att-1796063407887-qvl5g",
@@ -72537,13 +72677,13 @@ var buildrex_default = {
       user_id: "user-mushrath",
       work_date: "2026-11-30",
       check_in: "2026-11-30T16:53:40.000Z",
-      check_out: null,
-      total_minutes: 0,
+      check_out: "2026-12-01T00:53:40.000Z",
+      total_minutes: 480,
       status: "late",
-      notes: "Late arrival (checked in after grace window)",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
       ip_address: "127.0.0.1",
       created_at: "2026-11-30T16:53:54.000Z",
-      updated_at: "2026-11-30T16:53:54.000Z"
+      updated_at: "2026-12-01T15:19:35.000Z"
     },
     {
       id: "att-1796045704672-d3yda",
@@ -72582,7 +72722,7 @@ var buildrex_default = {
       notes: "Late arrival (checked in after grace window); Auto-closed shift",
       ip_address: "127.0.0.1",
       created_at: "2026-11-30T13:05:46.000Z",
-      updated_at: "2026-12-01T14:46:50.152Z"
+      updated_at: "2026-12-01T14:46:57.000Z"
     },
     {
       id: "att-1796033820897-dkhme",
@@ -73075,8 +73215,8 @@ var buildrex_default = {
       updated_at: "2026-11-23T13:35:42.000Z"
     },
     {
-      id: "att-1793282100000-abbas",
-      user_id: "user-abbas",
+      id: "att-1793282100000-azeez",
+      user_id: "user-azeez",
       work_date: "2026-10-29",
       check_in: "2026-10-29T13:45:00.000Z",
       check_out: "2026-10-29T13:59:00.000Z",
@@ -73088,8 +73228,8 @@ var buildrex_default = {
       updated_at: "2026-11-20T16:02:09.000Z"
     },
     {
-      id: "att-1793282100000-azeez",
-      user_id: "user-azeez",
+      id: "att-1793282100000-abbas",
+      user_id: "user-abbas",
       work_date: "2026-10-29",
       check_in: "2026-10-29T13:45:00.000Z",
       check_out: "2026-10-29T13:59:00.000Z",
@@ -73102,6 +73242,78 @@ var buildrex_default = {
     }
   ],
   work_updates: [
+    {
+      id: "wu-1796232632659-7g7u4",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-12-02",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-12-02T17:30:32.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-12-02T17:30:33.000Z",
+      updated_at: "2026-12-02T17:30:33.000Z"
+    },
+    {
+      id: "wu-1796228530298-9o26m",
+      user_id: "user-abbas",
+      work_date: "2026-12-02",
+      tasks_completed: "we are currently waiting for tasks. Once we receive them, we will put in our best efforts to complete the assigned work efficiently and deliver the best results, InshaAllah.",
+      project_details: "Full Stack Development",
+      accomplishments: "we are currently waiting for tasks. Once we receive them, we will put in our best efforts to complete the assigned work efficiently and deliver the best results, InshaAllah.",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-12-02T16:22:10.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-12-02T16:22:11.000Z",
+      updated_at: "2026-12-02T16:22:11.000Z"
+    },
+    {
+      id: "wu-1796222745362-jkefw",
+      user_id: "user-sumaiya",
+      work_date: "2026-12-02",
+      tasks_completed: "Marked attendance",
+      project_details: "General Operations & Tasks",
+      accomplishments: "Marked attendance",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-12-02T16:05:22.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-12-02T14:45:46.000Z",
+      updated_at: "2026-12-02T16:05:24.000Z"
+    },
+    {
+      id: "wu-1796146488100-3kfai",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-12-01",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-12-01T17:34:48.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-12-01T17:34:48.000Z",
+      updated_at: "2026-12-01T17:34:48.000Z"
+    },
     {
       id: "wu-1796129844624-aj6uf",
       user_id: "user-sumaiya",
@@ -73649,6 +73861,146 @@ var buildrex_default = {
   ],
   notifications: [
     {
+      id: "notif-1796302748117-7ngx",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Mohammed Abbas R Y checked in for 2026-12-03 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T12:59:08.117Z"
+    },
+    {
+      id: "notif-1796302748104-i7a5",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Mohammed Abbas R Y checked in for 2026-12-03 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T12:59:08.104Z"
+    },
+    {
+      id: "notif-1796276268030-6avt",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-12-03 (On Time).",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T05:39:56.000Z"
+    },
+    {
+      id: "notif-1796276268026-2rgs",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-12-03 (On Time).",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T05:39:56.000Z"
+    },
+    {
+      id: "notif-1796273599697-ro44",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Asma sakeena checked in for 2026-12-03 (On Time).",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T05:38:08.000Z"
+    },
+    {
+      id: "notif-1796220029458-dvak",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "SAFFIYA HARMEEN checked out. Recorded duration: 3.7 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-02T14:00:50.000Z"
+    },
+    {
+      id: "notif-1796203862331-03xu",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-12-02 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-02T09:31:28.000Z"
+    },
+    {
+      id: "notif-1796203862334-xag1",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-12-02 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-02T09:31:28.000Z"
+    },
+    {
+      id: "notif-1796189999027-q0lc",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Asma sakeena checked in for 2026-12-02 (On Time).",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-02T05:40:27.000Z"
+    },
+    {
+      id: "notif-1796147564606-ijbt",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Maleeha Affaf checked out. Recorded duration: 3.6 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-01T17:53:01.000Z"
+    },
+    {
+      id: "notif-1796147564603-ggh2",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Maleeha Affaf checked out. Recorded duration: 3.6 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-01T17:53:01.000Z"
+    },
+    {
+      id: "notif-1796146489068-tyz7",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Asma sakeena submitted daily work report for 2026-12-01.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-12-01T17:35:22.000Z"
+    },
+    {
+      id: "notif-1796137736065-y71f",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 2.4 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-01T15:08:58.000Z"
+    },
+    {
+      id: "notif-1796137736052-xsmt",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 2.4 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-01T15:08:58.000Z"
+    },
+    {
       id: "notif-1796128973570-b0qk",
       user_id: "user-admin-master",
       title: "Attendance Clock-In",
@@ -73656,7 +74008,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-12-01 12:45:06"
+      created_at: "2026-12-01T12:45:06.000Z"
     },
     {
       id: "notif-1796063386081-99gg",
@@ -73666,17 +74018,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-30 18:30:42"
-    },
-    {
-      id: "notif-1796063441459-be7m",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Asma sakeena checked out. Recorded duration: 0.0 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-30 18:30:42"
+      created_at: "2026-11-30T18:30:42.000Z"
     },
     {
       id: "notif-1796063407889-qedl",
@@ -73686,7 +74028,17 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-30 18:30:42"
+      created_at: "2026-11-30T18:30:42.000Z"
+    },
+    {
+      id: "notif-1796063441459-be7m",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Asma sakeena checked out. Recorded duration: 0.0 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-30T18:30:42.000Z"
     },
     {
       id: "notif-1796043911537-f2jc",
@@ -73696,7 +74048,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-30 13:05:47"
+      created_at: "2026-11-30T13:05:47.000Z"
     },
     {
       id: "notif-1796043911540-26w9",
@@ -73706,7 +74058,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-30 13:05:47"
+      created_at: "2026-11-30T13:05:47.000Z"
     },
     {
       id: "notif-1796015074971-97js",
@@ -73716,7 +74068,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-30 05:04:37"
+      created_at: "2026-11-30T05:04:37.000Z"
     },
     {
       id: "notif-1795871380480-fvzd",
@@ -73726,7 +74078,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-28 13:10:04"
+      created_at: "2026-11-28T13:10:04.000Z"
     },
     {
       id: "notif-1795866305775-x9sb",
@@ -73736,7 +74088,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-28 11:46:32"
+      created_at: "2026-11-28T11:46:32.000Z"
     },
     {
       id: "notif-1795802618105-lyem",
@@ -73746,7 +74098,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-27 18:09:25"
+      created_at: "2026-11-27T18:09:25.000Z"
     },
     {
       id: "notif-1795801748540-40yb",
@@ -73756,7 +74108,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-27 17:49:32"
+      created_at: "2026-11-27T17:49:32.000Z"
     },
     {
       id: "notif-1795801690840-vrvz",
@@ -73766,7 +74118,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-27 17:48:37"
+      created_at: "2026-11-27T17:48:37.000Z"
     },
     {
       id: "notif-1795715591833-jemv",
@@ -73776,7 +74128,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-26 17:53:25"
+      created_at: "2026-11-26T17:53:25.000Z"
     },
     {
       id: "notif-1795709029044-gy5i",
@@ -73786,7 +74138,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-26 16:04:42"
+      created_at: "2026-11-26T16:04:42.000Z"
     },
     {
       id: "notif-1795709029042-foi3",
@@ -73796,7 +74148,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-26 16:04:42"
+      created_at: "2026-11-26T16:04:42.000Z"
     },
     {
       id: "notif-1795707775865-vmdf",
@@ -73806,7 +74158,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-26 15:43:12"
+      created_at: "2026-11-26T15:43:12.000Z"
     },
     {
       id: "notif-1795707775867-utmt",
@@ -73816,17 +74168,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-26 15:43:12"
-    },
-    {
-      id: "notif-1795626210381-y8f1",
-      user_id: "user-admin-master",
-      title: "Daily Work Update Submitted",
-      message: "Mohammed Abbas R Y submitted daily work report for 2026-11-25.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-25 17:04:18"
+      created_at: "2026-11-26T15:43:12.000Z"
     },
     {
       id: "notif-1795626210379-lhfe",
@@ -73836,7 +74178,17 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-25 17:04:18"
+      created_at: "2026-11-25T17:04:18.000Z"
+    },
+    {
+      id: "notif-1795626210381-y8f1",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Mohammed Abbas R Y submitted daily work report for 2026-11-25.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-25T17:04:18.000Z"
     },
     {
       id: "notif-1795608940022-1qfd",
@@ -73846,7 +74198,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-25 12:16:06"
+      created_at: "2026-11-25T12:16:06.000Z"
     },
     {
       id: "notif-1795542483120-slpl",
@@ -73856,17 +74208,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-24 17:48:24"
-    },
-    {
-      id: "notif-1795540427941-pems",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 3.6 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-24 17:22:26"
+      created_at: "2026-11-24T17:48:24.000Z"
     },
     {
       id: "notif-1795540427940-onm8",
@@ -73876,17 +74218,17 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-24 17:22:26"
+      created_at: "2026-11-24T17:22:26.000Z"
     },
     {
-      id: "notif-1795528160744-7mqo",
+      id: "notif-1795540427941-pems",
       user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Sumaiya J checked in for 2026-11-24 (Late Arrival).",
-      type: "warning",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 3.6 hrs.",
+      type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-24 13:51:17"
+      created_at: "2026-11-24T17:22:26.000Z"
     },
     {
       id: "notif-1795528160745-ygz2",
@@ -73896,17 +74238,17 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-24 13:51:17"
+      created_at: "2026-11-24T13:51:17.000Z"
     },
     {
-      id: "notif-1795528154746-0w2d",
-      user_id: "user-ehsaan",
+      id: "notif-1795528160744-7mqo",
+      user_id: "user-admin-master",
       title: "Attendance Clock-In",
       message: "Sumaiya J checked in for 2026-11-24 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-24 13:50:03"
+      created_at: "2026-11-24T13:51:17.000Z"
     },
     {
       id: "notif-1795528154744-c0nk",
@@ -73916,17 +74258,17 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-24 13:50:03"
+      created_at: "2026-11-24T13:50:03.000Z"
     },
     {
-      id: "notif-1795527248149-yfd7",
-      user_id: "user-admin-master",
+      id: "notif-1795528154746-0w2d",
+      user_id: "user-ehsaan",
       title: "Attendance Clock-In",
-      message: "Maleeha Affaf checked in for 2026-11-24 (Late Arrival).",
+      message: "Sumaiya J checked in for 2026-11-24 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-24 13:34:31"
+      created_at: "2026-11-24T13:50:03.000Z"
     },
     {
       id: "notif-1795527248144-ltyo",
@@ -73936,7 +74278,17 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-24 13:34:31"
+      created_at: "2026-11-24T13:34:31.000Z"
+    },
+    {
+      id: "notif-1795527248149-yfd7",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Maleeha Affaf checked in for 2026-11-24 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24T13:34:31.000Z"
     },
     {
       id: "notif-1795511217397-kirl",
@@ -73946,17 +74298,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-24 09:07:20"
-    },
-    {
-      id: "notif-1795455570994-ipg5",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Sumaiya J checked out. Recorded duration: 2.7 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23 17:41:33"
+      created_at: "2026-11-24T09:07:20.000Z"
     },
     {
       id: "notif-1795455570995-1xgg",
@@ -73966,17 +74308,17 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 17:41:33"
+      created_at: "2026-11-23T17:41:33.000Z"
     },
     {
-      id: "notif-1795455558149-ro8x",
-      user_id: "user-ehsaan",
-      title: "Daily Work Update Submitted",
-      message: "Sumaiya J submitted daily work report for 2026-11-23.",
+      id: "notif-1795455570994-ipg5",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Sumaiya J checked out. Recorded duration: 2.7 hrs.",
       type: "info",
       read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-23 17:39:25"
+      link: "/admin/attendance",
+      created_at: "2026-11-23T17:41:33.000Z"
     },
     {
       id: "notif-1795455558147-araw",
@@ -73986,17 +74328,17 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-23 17:39:25"
+      created_at: "2026-11-23T17:39:25.000Z"
     },
     {
-      id: "notif-1795454197532-bxm5",
-      user_id: "user-admin-master",
+      id: "notif-1795455558149-ro8x",
+      user_id: "user-ehsaan",
       title: "Daily Work Update Submitted",
-      message: "Maleeha Affaf submitted daily work report for 2026-11-23.",
+      message: "Sumaiya J submitted daily work report for 2026-11-23.",
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-23 17:16:42"
+      created_at: "2026-11-23T17:39:25.000Z"
     },
     {
       id: "notif-1795454194074-2jqn",
@@ -74006,7 +74348,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-23 17:16:42"
+      created_at: "2026-11-23T17:16:42.000Z"
     },
     {
       id: "notif-1795454197531-ab37",
@@ -74016,7 +74358,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-23 17:16:42"
+      created_at: "2026-11-23T17:16:42.000Z"
     },
     {
       id: "notif-1795454194075-ou5y",
@@ -74026,7 +74368,17 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-23 17:16:42"
+      created_at: "2026-11-23T17:16:42.000Z"
+    },
+    {
+      id: "notif-1795454197532-bxm5",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Maleeha Affaf submitted daily work report for 2026-11-23.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-11-23T17:16:42.000Z"
     },
     {
       id: "notif-1795454163101-eglg",
@@ -74036,7 +74388,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 17:16:30"
+      created_at: "2026-11-23T17:16:30.000Z"
     },
     {
       id: "notif-1795454163100-2r2f",
@@ -74046,17 +74398,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 17:16:30"
-    },
-    {
-      id: "notif-1795451451806-dv3u",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 3.1 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23 16:38:36"
+      created_at: "2026-11-23T17:16:30.000Z"
     },
     {
       id: "notif-1795451451805-db1k",
@@ -74066,7 +74408,17 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 16:38:36"
+      created_at: "2026-11-23T16:38:36.000Z"
+    },
+    {
+      id: "notif-1795451451806-dv3u",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 3.1 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23T16:38:36.000Z"
     },
     {
       id: "notif-1795450777352-wxob",
@@ -74076,27 +74428,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 16:19:44"
-    },
-    {
-      id: "notif-1795446378598-z2nk",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "A Afra Fameena checked out. Recorded duration: 1.2 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23 15:29:03"
-    },
-    {
-      id: "notif-1795446378599-qdkg",
-      user_id: "user-ehsaan",
-      title: "Attendance Clock-Out",
-      message: "A Afra Fameena checked out. Recorded duration: 1.2 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23 15:29:03"
+      created_at: "2026-11-23T16:19:44.000Z"
     },
     {
       id: "notif-1795447236708-j61t",
@@ -74106,7 +74438,17 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 15:29:03"
+      created_at: "2026-11-23T15:29:03.000Z"
+    },
+    {
+      id: "notif-1795446378599-qdkg",
+      user_id: "user-ehsaan",
+      title: "Attendance Clock-Out",
+      message: "A Afra Fameena checked out. Recorded duration: 1.2 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23T15:29:03.000Z"
     },
     {
       id: "notif-1795447236709-dey9",
@@ -74116,7 +74458,17 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 15:29:03"
+      created_at: "2026-11-23T15:29:03.000Z"
+    },
+    {
+      id: "notif-1795446378598-z2nk",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "A Afra Fameena checked out. Recorded duration: 1.2 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23T15:29:03.000Z"
     },
     {
       id: "notif-1795445792004-49ib",
@@ -74126,7 +74478,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 14:58:49"
+      created_at: "2026-11-23T14:58:49.000Z"
     },
     {
       id: "notif-1795445792003-sygv",
@@ -74136,17 +74488,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 14:58:49"
-    },
-    {
-      id: "notif-1795442000566-zw3a",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "A Afra Fameena checked in for 2026-11-23 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23 13:53:40"
+      created_at: "2026-11-23T14:58:49.000Z"
     },
     {
       id: "notif-1795442000567-r7cw",
@@ -74156,7 +74498,17 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:53:40"
+      created_at: "2026-11-23T13:53:40.000Z"
+    },
+    {
+      id: "notif-1795442000566-zw3a",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "A Afra Fameena checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23T13:53:40.000Z"
     },
     {
       id: "notif-1795440941355-59te",
@@ -74166,7 +74518,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:35:54"
+      created_at: "2026-11-23T13:35:54.000Z"
     },
     {
       id: "notif-1795440941352-iw2c",
@@ -74176,17 +74528,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:35:54"
-    },
-    {
-      id: "notif-1795440810390-dend",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.4 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23 13:33:37"
+      created_at: "2026-11-23T13:35:54.000Z"
     },
     {
       id: "notif-1795440810398-j6vr",
@@ -74196,7 +74538,17 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:33:37"
+      created_at: "2026-11-23T13:33:37.000Z"
+    },
+    {
+      id: "notif-1795440810390-dend",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.4 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23T13:33:37.000Z"
     },
     {
       id: "notif-1795440330438-k3yz",
@@ -74206,7 +74558,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:27:00"
+      created_at: "2026-11-23T13:27:00.000Z"
     },
     {
       id: "notif-1795440366802-7wi0",
@@ -74216,7 +74568,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:27:00"
+      created_at: "2026-11-23T13:27:00.000Z"
     },
     {
       id: "notif-1795440366808-l99y",
@@ -74226,7 +74578,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:27:00"
+      created_at: "2026-11-23T13:27:00.000Z"
     },
     {
       id: "notif-1795440330442-6sqj",
@@ -74236,17 +74588,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:27:00"
-    },
-    {
-      id: "notif-1795440344434-5alk",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.3 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23 13:26:00"
+      created_at: "2026-11-23T13:27:00.000Z"
     },
     {
       id: "notif-1795440344430-4cqm",
@@ -74256,7 +74598,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:26:00"
+      created_at: "2026-11-23T13:26:00.000Z"
     },
     {
       id: "notif-1795440348942-7zje",
@@ -74266,7 +74608,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:26:00"
+      created_at: "2026-11-23T13:26:00.000Z"
     },
     {
       id: "notif-1795440348940-hiro",
@@ -74276,7 +74618,17 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-23 13:26:00"
+      created_at: "2026-11-23T13:26:00.000Z"
+    },
+    {
+      id: "notif-1795440344434-5alk",
+      user_id: "user-emad",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.3 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23T13:26:00.000Z"
     },
     {
       id: "notif-1795265286788-98mw",
@@ -74286,7 +74638,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-21 12:48:32"
+      created_at: "2026-11-21T12:48:32.000Z"
     },
     {
       id: "notif-1795247665529-xv95",
@@ -74296,7 +74648,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-21 07:55:04"
+      created_at: "2026-11-21T07:55:04.000Z"
     },
     {
       id: "notif-1795247665526-hkx6",
@@ -74306,17 +74658,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/work-updates",
-      created_at: "2026-11-21 07:55:04"
-    },
-    {
-      id: "notif-1795247442522-r7dc",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Aysha Anam K checked out. Recorded duration: 0.4 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-21 07:51:06"
+      created_at: "2026-11-21T07:55:04.000Z"
     },
     {
       id: "notif-1795247442525-z1e1",
@@ -74326,7 +74668,17 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-21 07:51:06"
+      created_at: "2026-11-21T07:51:06.000Z"
+    },
+    {
+      id: "notif-1795247442522-r7dc",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Aysha Anam K checked out. Recorded duration: 0.4 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-21T07:51:06.000Z"
     },
     {
       id: "notif-1795246109039-j8j2",
@@ -74336,7 +74688,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-21 07:30:01"
+      created_at: "2026-11-21T07:30:01.000Z"
     },
     {
       id: "notif-1795246109042-u3m3",
@@ -74346,7 +74698,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-21 07:30:01"
+      created_at: "2026-11-21T07:30:01.000Z"
     },
     {
       id: "notif-1795198965151-je2r",
@@ -74356,7 +74708,7 @@ var buildrex_default = {
       type: "info",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-20 18:24:49"
+      created_at: "2026-11-20T18:24:49.000Z"
     },
     {
       id: "notif-1795192625909-efcq",
@@ -74366,7 +74718,7 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-20 16:38:50"
+      created_at: "2026-11-20T16:38:50.000Z"
     },
     {
       id: "notif-1795192619498-vmoi",
@@ -74376,10 +74728,231 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-11-20 16:37:27"
+      created_at: "2026-11-20T16:37:27.000Z"
     }
   ],
   audit_logs: [
+    {
+      id: "audit-1796302748130-3jpr0",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796302747592-dtsm6",
+      details: {
+        work_date: "2026-12-03",
+        check_in: "2026-12-03T12:59:07.587Z",
+        status: "late"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T12:59:08.130Z"
+    },
+    {
+      id: "audit-1796276268032-162p3",
+      actor_id: "user-maleeha",
+      actor_name: "Maleeha Affaf",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796276268021-q2chm",
+      details: {
+        check_in: "2026-12-03T05:37:48.021Z",
+        status: "present",
+        work_date: "2026-12-03"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T05:40:02.000Z"
+    },
+    {
+      id: "audit-1796273635760-in4fg",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T05:38:24.000Z"
+    },
+    {
+      id: "audit-1796273599700-juilk",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796273599689-2o164",
+      details: {
+        check_in: "2026-12-03T04:53:19.688Z",
+        status: "present",
+        work_date: "2026-12-03"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T05:38:24.000Z"
+    },
+    {
+      id: "audit-1796229798916-4a8ak",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T16:45:02.000Z"
+    },
+    {
+      id: "audit-1796220029462-8zn27",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796206854329-ehnhj",
+      details: {
+        check_out: "2026-12-02T14:00:29.454Z",
+        status: "late",
+        total_minutes: 220,
+        work_date: "2026-12-02"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T14:00:56.000Z"
+    },
+    {
+      id: "audit-1796203862336-3lfnn",
+      actor_id: "user-maleeha",
+      actor_name: "Maleeha Affaf",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796203862328-d0teo",
+      details: {
+        check_in: "2026-12-02T09:31:02.327Z",
+        status: "late",
+        work_date: "2026-12-02"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T09:31:34.000Z"
+    },
+    {
+      id: "audit-1796189999029-uhv34",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796189999024-9r461",
+      details: {
+        check_in: "2026-12-02T05:39:59.024Z",
+        status: "present",
+        work_date: "2026-12-02"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-02T05:40:34.000Z"
+    },
+    {
+      id: "audit-1796147564609-gc2bp",
+      actor_id: "user-maleeha",
+      actor_name: "Maleeha Affaf",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796134648412-xsibu",
+      details: {
+        check_out: "2026-12-01T17:52:44.598Z",
+        status: "late",
+        total_minutes: 215,
+        work_date: "2026-12-01"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T17:53:03.000Z"
+    },
+    {
+      id: "audit-1796146975545-ph3tm",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T17:43:41.000Z"
+    },
+    {
+      id: "audit-1796146489070-yas5e",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "WORK_UPDATE_SUBMITTED",
+      entity_type: "WORK_UPDATE",
+      entity_id: "wu-1796146488100-3kfai",
+      details: {
+        status: "submitted",
+        work_date: "2026-12-01"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T17:35:31.000Z"
+    },
+    {
+      id: "audit-1796137736095-cqndw",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796129089618-3cfpx",
+      details: {
+        check_out: "2026-12-01T15:08:54.722Z",
+        status: "late",
+        total_minutes: 144,
+        work_date: "2026-12-01"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T15:08:58.000Z"
+    },
+    {
+      id: "audit-1796137592552-fjcwx",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-abbas",
+      details: {
+        email: "abbas6618532@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T15:06:56.000Z"
+    },
+    {
+      id: "audit-1796137519778-vqu6e",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-abbas",
+      details: {
+        email: "abbas6618532@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T15:05:24.000Z"
+    },
+    {
+      id: "audit-1796137519598-1la48",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-01T15:05:24.000Z"
+    },
     {
       id: "audit-1796136410029-noycu",
       actor_id: "user-abbas",
@@ -74392,7 +74965,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-12-01T14:46:50.030Z"
+      created_at: "2026-12-01T14:46:59.000Z"
     },
     {
       id: "audit-1796136398734-tlgcy",
@@ -74406,7 +74979,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-12-01T14:46:38.734Z"
+      created_at: "2026-12-01T14:46:40.000Z"
     },
     {
       id: "audit-1796128973573-j05g2",
@@ -74421,7 +74994,7 @@ var buildrex_default = {
         work_date: "2026-12-01"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-12-01 12:47:41"
+      created_at: "2026-12-01T12:47:41.000Z"
     },
     {
       id: "audit-1796063441461-uh99i",
@@ -74437,7 +75010,7 @@ var buildrex_default = {
         work_date: "2026-12-01"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-30 18:30:43"
+      created_at: "2026-11-30T18:30:43.000Z"
     },
     {
       id: "audit-1796063407891-xwauc",
@@ -74452,7 +75025,7 @@ var buildrex_default = {
         work_date: "2026-12-01"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-30 18:30:43"
+      created_at: "2026-11-30T18:30:43.000Z"
     },
     {
       id: "audit-1796063386083-hmyqi",
@@ -74466,7 +75039,7 @@ var buildrex_default = {
         work_date: "2026-11-30"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-30 18:30:43"
+      created_at: "2026-11-30T18:30:43.000Z"
     },
     {
       id: "audit-1796063148919-p4wa8",
@@ -74480,7 +75053,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-30 18:27:09"
+      created_at: "2026-11-30T18:27:09.000Z"
     },
     {
       id: "audit-1796043946248-2o29k",
@@ -74494,7 +75067,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-30 13:05:47"
+      created_at: "2026-11-30T13:05:47.000Z"
     },
     {
       id: "audit-1796043911542-uasjh",
@@ -74509,7 +75082,7 @@ var buildrex_default = {
         work_date: "2026-11-30"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-30 13:05:47"
+      created_at: "2026-11-30T13:05:47.000Z"
     },
     {
       id: "audit-1796015074986-in0pc",
@@ -74524,7 +75097,7 @@ var buildrex_default = {
         work_date: "2026-11-30"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-30 05:04:43"
+      created_at: "2026-11-30T05:04:43.000Z"
     },
     {
       id: "audit-1796015053125-q1r1k",
@@ -74538,7 +75111,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-30 05:04:43"
+      created_at: "2026-11-30T05:04:43.000Z"
     },
     {
       id: "audit-1795871380483-gsaht",
@@ -74554,7 +75127,7 @@ var buildrex_default = {
         work_date: "2026-11-28"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-28 13:10:10"
+      created_at: "2026-11-28T13:10:10.000Z"
     },
     {
       id: "audit-1795866305777-qigz4",
@@ -74569,7 +75142,7 @@ var buildrex_default = {
         work_date: "2026-11-28"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-28 11:46:38"
+      created_at: "2026-11-28T11:46:38.000Z"
     },
     {
       id: "audit-1795802618106-yudt9",
@@ -74585,7 +75158,7 @@ var buildrex_default = {
         work_date: "2026-11-27"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-27 18:09:44"
+      created_at: "2026-11-27T18:09:44.000Z"
     },
     {
       id: "audit-1795802597531-03pmm",
@@ -74599,7 +75172,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-27 18:09:44"
+      created_at: "2026-11-27T18:09:44.000Z"
     },
     {
       id: "audit-1795802533690-ohm5h",
@@ -74613,7 +75186,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-27 18:09:44"
+      created_at: "2026-11-27T18:09:44.000Z"
     },
     {
       id: "audit-1795801633248-7on5l",
@@ -74627,7 +75200,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-27 18:09:44"
+      created_at: "2026-11-27T18:09:44.000Z"
     },
     {
       id: "audit-1795801764991-xq158",
@@ -74641,7 +75214,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-27 17:50:19"
+      created_at: "2026-11-27T17:50:19.000Z"
     },
     {
       id: "audit-1795801748543-ov6wd",
@@ -74657,7 +75230,7 @@ var buildrex_default = {
         work_date: "2026-11-27"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-27 17:50:19"
+      created_at: "2026-11-27T17:50:19.000Z"
     },
     {
       id: "audit-1795801716385-8h6rd",
@@ -74671,7 +75244,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-27 17:48:43"
+      created_at: "2026-11-27T17:48:43.000Z"
     },
     {
       id: "audit-1795801690843-7hnc5",
@@ -74685,7 +75258,7 @@ var buildrex_default = {
         work_date: "2026-11-27"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-27 17:48:43"
+      created_at: "2026-11-27T17:48:43.000Z"
     },
     {
       id: "audit-1795784231396-w4m6x",
@@ -74699,7 +75272,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-27 12:57:13"
+      created_at: "2026-11-27T12:57:13.000Z"
     },
     {
       id: "audit-1795715605579-w4r4z",
@@ -74713,7 +75286,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-26 17:53:26"
+      created_at: "2026-11-26T17:53:26.000Z"
     },
     {
       id: "audit-1795715591836-zgnqp",
@@ -74727,7 +75300,7 @@ var buildrex_default = {
         work_date: "2026-11-26"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-26 17:53:26"
+      created_at: "2026-11-26T17:53:26.000Z"
     },
     {
       id: "audit-1795715560563-ffplq",
@@ -74741,7 +75314,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-26 17:53:09"
+      created_at: "2026-11-26T17:53:09.000Z"
     },
     {
       id: "audit-1795709029046-rqyz2",
@@ -74757,7 +75330,7 @@ var buildrex_default = {
         work_date: "2026-11-26"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-26 16:04:54"
+      created_at: "2026-11-26T16:04:54.000Z"
     },
     {
       id: "audit-1795707775869-9pjq8",
@@ -74772,7 +75345,7 @@ var buildrex_default = {
         work_date: "2026-11-26"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-26 15:43:18"
+      created_at: "2026-11-26T15:43:18.000Z"
     },
     {
       id: "audit-1795626323741-onwyy",
@@ -74787,7 +75360,7 @@ var buildrex_default = {
         phone: "6369906810"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-25 17:14:27"
+      created_at: "2026-11-25T17:14:27.000Z"
     },
     {
       id: "audit-1795626210382-tjd1m",
@@ -74801,7 +75374,7 @@ var buildrex_default = {
         work_date: "2026-11-25"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-25 17:04:30"
+      created_at: "2026-11-25T17:04:30.000Z"
     },
     {
       id: "audit-1795608940024-80zdy",
@@ -74816,7 +75389,7 @@ var buildrex_default = {
         work_date: "2026-11-25"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-25 12:16:12"
+      created_at: "2026-11-25T12:16:12.000Z"
     },
     {
       id: "audit-1795542752685-tdegx",
@@ -74832,7 +75405,7 @@ var buildrex_default = {
         work_date: "2026-11-24"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 17:52:33"
+      created_at: "2026-11-24T17:52:33.000Z"
     },
     {
       id: "audit-1795542571856-nof7o",
@@ -74846,7 +75419,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 17:52:33"
+      created_at: "2026-11-24T17:52:33.000Z"
     },
     {
       id: "audit-1795542508323-pjzvv",
@@ -74860,7 +75433,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 17:48:28"
+      created_at: "2026-11-24T17:48:28.000Z"
     },
     {
       id: "audit-1795542483121-cb8gd",
@@ -74874,7 +75447,7 @@ var buildrex_default = {
         work_date: "2026-11-24"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 17:48:28"
+      created_at: "2026-11-24T17:48:28.000Z"
     },
     {
       id: "audit-1795542382256-qe1vv",
@@ -74888,7 +75461,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 17:47:35"
+      created_at: "2026-11-24T17:47:35.000Z"
     },
     {
       id: "audit-1795540427943-uovk2",
@@ -74904,7 +75477,7 @@ var buildrex_default = {
         work_date: "2026-11-24"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 17:22:50"
+      created_at: "2026-11-24T17:22:50.000Z"
     },
     {
       id: "audit-1795528160747-lpfso",
@@ -74919,7 +75492,7 @@ var buildrex_default = {
         work_date: "2026-11-24"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 13:51:33"
+      created_at: "2026-11-24T13:51:33.000Z"
     },
     {
       id: "audit-1795528154747-3rnvl",
@@ -74934,7 +75507,7 @@ var buildrex_default = {
         work_date: "2026-11-24"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 13:50:05"
+      created_at: "2026-11-24T13:50:05.000Z"
     },
     {
       id: "audit-1795527248151-q30r4",
@@ -74949,7 +75522,7 @@ var buildrex_default = {
         work_date: "2026-11-24"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 13:34:32"
+      created_at: "2026-11-24T13:34:32.000Z"
     },
     {
       id: "audit-1795511217398-1eqag",
@@ -74964,7 +75537,7 @@ var buildrex_default = {
         work_date: "2026-11-24"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-24 09:07:22"
+      created_at: "2026-11-24T09:07:22.000Z"
     },
     {
       id: "audit-1795456102646-cfzwy",
@@ -74979,7 +75552,7 @@ var buildrex_default = {
         status: "active"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 17:49:06"
+      created_at: "2026-11-23T17:49:06.000Z"
     },
     {
       id: "audit-1795455570997-vypjc",
@@ -74995,7 +75568,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 17:41:36"
+      created_at: "2026-11-23T17:41:36.000Z"
     },
     {
       id: "audit-1795455558150-fs7p6",
@@ -75009,7 +75582,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 17:39:25"
+      created_at: "2026-11-23T17:39:25.000Z"
     },
     {
       id: "audit-1795454197533-gwxyj",
@@ -75023,7 +75596,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 17:16:42"
+      created_at: "2026-11-23T17:16:42.000Z"
     },
     {
       id: "audit-1795454194076-czvto",
@@ -75037,7 +75610,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 17:16:42"
+      created_at: "2026-11-23T17:16:42.000Z"
     },
     {
       id: "audit-1795454163103-mufi1",
@@ -75053,7 +75626,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 17:16:30"
+      created_at: "2026-11-23T17:16:30.000Z"
     },
     {
       id: "audit-1795453047638-wsr2n",
@@ -75067,7 +75640,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 16:58:42"
+      created_at: "2026-11-23T16:58:42.000Z"
     },
     {
       id: "audit-1795451451807-vo43b",
@@ -75083,7 +75656,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 16:38:39"
+      created_at: "2026-11-23T16:38:39.000Z"
     },
     {
       id: "audit-1795450364214-ci4hn",
@@ -75097,7 +75670,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 16:38:39"
+      created_at: "2026-11-23T16:38:39.000Z"
     },
     {
       id: "audit-1795450800871-g1d0w",
@@ -75111,7 +75684,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 16:21:12"
+      created_at: "2026-11-23T16:21:12.000Z"
     },
     {
       id: "audit-1795450777353-2n86w",
@@ -75126,7 +75699,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 16:19:46"
+      created_at: "2026-11-23T16:19:46.000Z"
     },
     {
       id: "audit-1795450694302-wheue",
@@ -75140,7 +75713,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 16:19:09"
+      created_at: "2026-11-23T16:19:09.000Z"
     },
     {
       id: "audit-1795450641864-ppczd",
@@ -75156,7 +75729,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 16:19:09"
+      created_at: "2026-11-23T16:19:09.000Z"
     },
     {
       id: "audit-1795450581619-lbhgg",
@@ -75170,7 +75743,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 16:16:50"
+      created_at: "2026-11-23T16:16:50.000Z"
     },
     {
       id: "audit-1795447743123-k19so",
@@ -75185,7 +75758,7 @@ var buildrex_default = {
         status: "active"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 15:29:03"
+      created_at: "2026-11-23T15:29:03.000Z"
     },
     {
       id: "audit-1795447236709-mfj5c",
@@ -75200,7 +75773,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 15:29:03"
+      created_at: "2026-11-23T15:29:03.000Z"
     },
     {
       id: "audit-1795446758693-8wrp0",
@@ -75214,7 +75787,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 15:29:03"
+      created_at: "2026-11-23T15:29:03.000Z"
     },
     {
       id: "audit-1795446378600-c4tse",
@@ -75230,7 +75803,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 15:29:03"
+      created_at: "2026-11-23T15:29:03.000Z"
     },
     {
       id: "audit-1795446355845-qk3ua",
@@ -75244,7 +75817,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 15:06:15"
+      created_at: "2026-11-23T15:06:15.000Z"
     },
     {
       id: "audit-1795445792005-qwe28",
@@ -75259,7 +75832,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 14:58:50"
+      created_at: "2026-11-23T14:58:50.000Z"
     },
     {
       id: "audit-1795442000568-x1spj",
@@ -75274,7 +75847,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 13:53:42"
+      created_at: "2026-11-23T13:53:42.000Z"
     },
     {
       id: "audit-1795441738577-uoaa7",
@@ -75288,7 +75861,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 13:48:57"
+      created_at: "2026-11-23T13:48:57.000Z"
     },
     {
       id: "audit-1795440941359-pfaky",
@@ -75303,7 +75876,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 13:35:54"
+      created_at: "2026-11-23T13:35:54.000Z"
     },
     {
       id: "audit-1795440810406-w6n69",
@@ -75319,7 +75892,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 13:33:37"
+      created_at: "2026-11-23T13:33:37.000Z"
     },
     {
       id: "audit-1795440808820-jsdse",
@@ -75333,7 +75906,7 @@ var buildrex_default = {
         role: "intern"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 13:33:37"
+      created_at: "2026-11-23T13:33:37.000Z"
     },
     {
       id: "audit-1795440366811-16sec",
@@ -75348,7 +75921,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 13:27:00"
+      created_at: "2026-11-23T13:27:00.000Z"
     },
     {
       id: "audit-1795440330446-9ummp",
@@ -75364,7 +75937,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 13:27:00"
+      created_at: "2026-11-23T13:27:00.000Z"
     },
     {
       id: "audit-1795440348945-j6egb",
@@ -75379,7 +75952,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 13:26:07"
+      created_at: "2026-11-23T13:26:07.000Z"
     },
     {
       id: "audit-1795440344436-feors",
@@ -75395,7 +75968,7 @@ var buildrex_default = {
         work_date: "2026-11-23"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-23 13:26:07"
+      created_at: "2026-11-23T13:26:07.000Z"
     },
     {
       id: "audit-1795265286792-9gkz7",
@@ -75410,7 +75983,7 @@ var buildrex_default = {
         work_date: "2026-11-21"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-21 12:48:37"
+      created_at: "2026-11-21T12:48:37.000Z"
     },
     {
       id: "audit-1795247665532-aojy2",
@@ -75424,7 +75997,7 @@ var buildrex_default = {
         work_date: "2026-11-21"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-21 07:55:08"
+      created_at: "2026-11-21T07:55:08.000Z"
     },
     {
       id: "audit-1795247535083-q7arz",
@@ -75438,7 +76011,7 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-21 07:55:08"
+      created_at: "2026-11-21T07:55:08.000Z"
     },
     {
       id: "audit-1795247442529-v0o3j",
@@ -75454,7 +76027,7 @@ var buildrex_default = {
         work_date: "2026-11-21"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-21 07:51:06"
+      created_at: "2026-11-21T07:51:06.000Z"
     },
     {
       id: "audit-1795246109045-qb9si",
@@ -75469,7 +76042,7 @@ var buildrex_default = {
         work_date: "2026-11-21"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-21 07:30:06"
+      created_at: "2026-11-21T07:30:06.000Z"
     },
     {
       id: "audit-1795198965155-wlpex",
@@ -75485,7 +76058,7 @@ var buildrex_default = {
         work_date: "2026-11-20"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-20 18:24:51"
+      created_at: "2026-11-20T18:24:51.000Z"
     },
     {
       id: "audit-1795192625912-zb5zg",
@@ -75500,7 +76073,7 @@ var buildrex_default = {
         work_date: "2026-11-20"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-20 16:38:56"
+      created_at: "2026-11-20T16:38:56.000Z"
     },
     {
       id: "audit-1795192619501-dopf3",
@@ -75515,7 +76088,7 @@ var buildrex_default = {
         work_date: "2026-11-20"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-20 16:37:29"
+      created_at: "2026-11-20T16:37:29.000Z"
     },
     {
       id: "audit-1795190688051-xx6bl",
@@ -75529,20 +76102,20 @@ var buildrex_default = {
         role: "admin"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-11-20 16:04:46"
+      created_at: "2026-11-20T16:04:46.000Z"
     }
   ],
   company_settings: {
     id: 1,
     company_name: "BUILDREX Technologies",
-    work_start_time: "09:00:00",
-    work_end_time: "18:00:00",
+    work_start_time: "09:00",
+    work_end_time: "18:00",
     grace_period_minutes: 15,
     half_day_minutes: 240,
     full_day_minutes: 480,
     timezone: "Asia/Kolkata",
     allow_breaks: true,
-    updated_at: "2026-11-20 16:02:14"
+    updated_at: "2026-11-20T16:02:14.000Z"
   },
   holidays: [
     {
