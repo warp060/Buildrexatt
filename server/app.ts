@@ -9,10 +9,12 @@ import adminRoutes from './routes/admin';
 import aiRoutes from './routes/ai';
 import syncRoutes from './routes/googleSheetSync';
 import { getDb, initDatabase, isTiDBConnected } from './db';
+import { isTiDBConfigured } from './tidb';
 
 dotenv.config();
 
 const app = express();
+app.set('etag', false);
 
 // Enable CORS and Preflight handling for seamless cross-origin and serverless calls
 app.use((req, res, next) => {
@@ -61,19 +63,30 @@ export function ensureDbInitialized(): Promise<any> {
   getDb();
 
   if (!dbInitPromise) {
-    dbInitPromise = initDatabase().catch((err: any) => {
-      console.warn('[Database] Background init notice:', err?.message);
-      dbInitPromise = null;
-      return { engine: 'json', message: err?.message };
-    });
+    dbInitPromise = initDatabase()
+      .then((res) => {
+        // Never pin a serverless instance to offline JSON mode if TiDB is configured
+        if (res?.engine === 'json' && isTiDBConfigured()) {
+          dbInitPromise = null;
+        }
+        return res;
+      })
+      .catch((err: any) => {
+        console.warn('[Database] Background init notice:', err?.message);
+        dbInitPromise = null;
+        return { engine: 'json', message: err?.message };
+      });
   }
   return dbInitPromise;
 }
 
-// Await database initialization for all API requests to prevent cold start race conditions
+// Await database initialization and disable HTTP caching on all API requests
 app.use(async (req, res, next) => {
   const isApi = (req.originalUrl || req.url || '').startsWith('/api');
   if (isApi) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     try {
       await ensureDbInitialized();
     } catch (err: any) {

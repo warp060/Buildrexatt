@@ -54,6 +54,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     ...options,
     headers,
     credentials: 'include',
+    cache: options.cache ?? 'no-store',
   });
 
   const data = await response.json().catch(() => ({}));

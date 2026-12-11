@@ -71569,19 +71569,7 @@ async function loadAllFromTiDB() {
         created_at: r2.created_at,
         updated_at: r2.updated_at || r2.created_at
       })),
-      attendance: attendanceRows.map((r2) => ({
-        id: r2.id,
-        user_id: r2.user_id,
-        work_date: toSqlDate(r2.work_date),
-        check_in: toIsoDateTime(r2.check_in) || r2.check_in,
-        check_out: toIsoDateTime(r2.check_out),
-        total_minutes: r2.total_minutes || 0,
-        status: r2.status,
-        notes: r2.notes || void 0,
-        ip_address: r2.ip_address || "127.0.0.1",
-        created_at: toIsoDateTime(r2.created_at) || r2.created_at,
-        updated_at: toIsoDateTime(r2.updated_at) || r2.updated_at
-      })),
+      attendance: attendanceRows.map(mapAttendanceRow),
       work_updates: workUpdatesRows.map((r2) => ({
         id: r2.id,
         user_id: r2.user_id,
@@ -71904,6 +71892,89 @@ async function updateUserPasswordInTiDB(userId, newPasswordHash, plainPassword) 
     return false;
   }
 }
+function mapAttendanceRow(r2) {
+  return {
+    id: r2.id,
+    user_id: r2.user_id,
+    work_date: toSqlDate(r2.work_date),
+    check_in: toIsoDateTime(r2.check_in) || r2.check_in,
+    check_out: toIsoDateTime(r2.check_out),
+    total_minutes: r2.total_minutes || 0,
+    status: r2.status,
+    notes: r2.notes || void 0,
+    ip_address: r2.ip_address || "127.0.0.1",
+    created_at: toIsoDateTime(r2.created_at) || r2.created_at,
+    updated_at: toIsoDateTime(r2.updated_at) || r2.updated_at
+  };
+}
+async function getAttendanceForUserDateFromTiDB(userId, workDate) {
+  if (!isTiDBConfigured()) return void 0;
+  if (!isConnected && !(await verifyConnection()).ok) {
+    return void 0;
+  }
+  const p = getPool();
+  try {
+    const [rows] = await p.query(
+      "SELECT * FROM attendance WHERE user_id = ? AND work_date = ? LIMIT 1",
+      [userId, toSqlDate(workDate)]
+    );
+    if (!rows || rows.length === 0) return null;
+    return mapAttendanceRow(rows[0]);
+  } catch (err) {
+    console.warn("[TiDB] Direct attendance lookup notice:", err.message);
+    return void 0;
+  }
+}
+async function getOpenPastAttendanceFromTiDB(userId, beforeDate) {
+  if (!isTiDBConfigured()) return void 0;
+  if (!isConnected && !(await verifyConnection()).ok) {
+    return void 0;
+  }
+  const p = getPool();
+  try {
+    const [rows] = await p.query(
+      "SELECT * FROM attendance WHERE user_id = ? AND work_date < ? AND check_out IS NULL",
+      [userId, toSqlDate(beforeDate)]
+    );
+    return (rows || []).map(mapAttendanceRow);
+  } catch (err) {
+    console.warn("[TiDB] Open past attendance lookup notice:", err.message);
+    return void 0;
+  }
+}
+async function getAttendanceHistoryForUserFromTiDB(userId) {
+  if (!isTiDBConfigured()) return void 0;
+  if (!isConnected && !(await verifyConnection()).ok) {
+    return void 0;
+  }
+  const p = getPool();
+  try {
+    const [rows] = await p.query(
+      "SELECT * FROM attendance WHERE user_id = ? ORDER BY work_date DESC, check_in DESC",
+      [userId]
+    );
+    return (rows || []).map(mapAttendanceRow);
+  } catch (err) {
+    console.warn("[TiDB] User attendance history lookup notice:", err.message);
+    return void 0;
+  }
+}
+async function getAllAttendanceFromTiDB() {
+  if (!isTiDBConfigured()) return void 0;
+  if (!isConnected && !(await verifyConnection()).ok) {
+    return void 0;
+  }
+  const p = getPool();
+  try {
+    const [rows] = await p.query(
+      "SELECT * FROM attendance ORDER BY work_date DESC, check_in DESC"
+    );
+    return (rows || []).map(mapAttendanceRow);
+  } catch (err) {
+    console.warn("[TiDB] All attendance lookup notice:", err.message);
+    return void 0;
+  }
+}
 async function upsertAttendanceInTiDB(a) {
   if (!isConnected && !(await verifyConnection()).ok) {
     return false;
@@ -72176,36 +72247,36 @@ var buildrex_default = {
   ],
   users: [
     {
-      id: "user-azeez",
-      employee_code: "BRX-INT-21",
-      name: "Mohammad Azeez.N",
-      email: "azeezmohammed560@gmail.com",
-      password_hash: "$2b$10$rI5muudqJZ3lK06zMVxIKuvD7h27NbIYpd8onaG4grmre.KNtAc2W",
+      id: "user-aysha",
+      employee_code: "BRX-INT-16",
+      name: "Aysha Anam K",
+      email: "ayshaanam.k3706@gmail.com",
+      password_hash: "$2b$10$.gAot27lmy9/8nnLr0gjPOWfexFRLd7jmv8n3cDxx7d16G5e9Kuw.",
       role: "intern",
-      department_id: "dept-media",
-      manager_id: "user-ehsaan",
-      position: "Graphic Designer",
-      phone: "9171313874",
-      joining_date: "2026-09-18",
+      department_id: "dept-hack",
+      manager_id: "user-sahil",
+      position: "Video Editor",
+      phone: "7339072724",
+      joining_date: "2026-06-14",
       status: "active",
       created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
+      updated_at: "2026-12-06 19:49:19"
     },
     {
-      id: "user-emad",
-      employee_code: "BRX-CTO-04",
-      name: "Mohamed Emad Ur Rahman",
-      email: "emadurrahmank2008@gmail.com",
-      password_hash: "$2b$10$OpBNIx4Gdjm0VpI7LbBlWOxQ8U819IXqfo9qbfsgyvnBy9y3l5Vsu",
-      role: "employee",
-      department_id: "dept-tech",
-      manager_id: "user-admin-master",
-      position: "CTO",
-      phone: "6380559119",
-      joining_date: "2026-09-23",
+      id: "user-sumaiya",
+      employee_code: "BRX-INT-20",
+      name: "Sumaiya J",
+      email: "sumaiyajameelahamed@gmail.com",
+      password_hash: "$2b$10$IU31Z3PXuNLZG0E3cuAOWu.cCT.BIFK2HAChBthztdhWngjmYscpy",
+      role: "intern",
+      department_id: "dept-hr",
+      manager_id: "user-ehsaan",
+      position: "HR Intern",
+      phone: "9025920732",
+      joining_date: "2026-09-22",
       status: "active",
       created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
+      updated_at: "2026-12-06 19:49:19"
     },
     {
       id: "user-abbas",
@@ -72222,7 +72293,7 @@ var buildrex_default = {
       status: "active",
       avatar_url: "data:image/jpeg;base64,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",
       created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-25 17:13:45"
+      updated_at: "2026-12-06 19:49:19"
     },
     {
       id: "user-admin-master",
@@ -72241,22 +72312,6 @@ var buildrex_default = {
       updated_at: "2026-11-20 16:02:08"
     },
     {
-      id: "user-afra",
-      employee_code: "BRX-INT-22",
-      name: "A Afra Fameena",
-      email: "afrafameena1208@gmail.com",
-      password_hash: "$2b$10$Unm8Zfiwa8oEW3mm.X265.aXVUn.mp18P.rbWVk35mQOW2MKczWE.",
-      role: "intern",
-      department_id: "dept-fin",
-      manager_id: "user-ehsaan",
-      position: "Finance Intern",
-      phone: "9361224059",
-      joining_date: "2026-09-28",
-      status: "active",
-      created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
-    },
-    {
       id: "user-ameen",
       employee_code: "BRX-INT-14",
       name: "Muhammad Ameen J",
@@ -72270,7 +72325,7 @@ var buildrex_default = {
       joining_date: "2026-07-31",
       status: "active",
       created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
+      updated_at: "2026-12-06 19:49:19"
     },
     {
       id: "user-ashfaq",
@@ -72286,55 +72341,7 @@ var buildrex_default = {
       joining_date: "2026-05-11",
       status: "active",
       created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
-    },
-    {
-      id: "user-aysha",
-      employee_code: "BRX-INT-16",
-      name: "Aysha Anam K",
-      email: "ayshaanam.k3706@gmail.com",
-      password_hash: "$2b$10$.gAot27lmy9/8nnLr0gjPOWfexFRLd7jmv8n3cDxx7d16G5e9Kuw.",
-      role: "intern",
-      department_id: "dept-hack",
-      manager_id: "user-sahil",
-      position: "Video Editor",
-      phone: "7339072724",
-      joining_date: "2026-06-14",
-      status: "active",
-      created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
-    },
-    {
-      id: "user-zafeera",
-      employee_code: "BRX-EMP-05",
-      name: "Zafeera",
-      email: "faisalzafeera@gmail.com",
-      password_hash: "$2b$10$jxUxhnDjotB3UvPCES894.WUzxdcBrXwCAt6mrHYgmU0o8C6DLzpu",
-      role: "employee",
-      department_id: "dept-ops",
-      manager_id: "user-ehsaan",
-      position: "Operations Manager",
-      phone: "8300879846",
-      joining_date: "2026-07-08",
-      status: "active",
-      created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
-    },
-    {
-      id: "user-1793287370582-karo",
-      employee_code: "BRX-INT-017",
-      name: "SAFFIYA HARMEEN",
-      email: "saffiyaharmeen7@gmail.com",
-      password_hash: "$2b$10$obw8sFQNTel2T/2mHVs1Z.LIzRNLV77vOxb/ZqPuHeGgE6RR/Q9pm",
-      role: "intern",
-      department_id: "dept-tech",
-      manager_id: null,
-      position: "Frontend intern",
-      phone: "8925073575",
-      joining_date: "2026-10-28",
-      status: "active",
-      created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
+      updated_at: "2026-12-06 19:49:19"
     },
     {
       id: "user-ehsaan",
@@ -72350,36 +72357,52 @@ var buildrex_default = {
       joining_date: "2026-07-23",
       status: "active",
       created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
+      updated_at: "2026-12-06 19:49:19"
     },
     {
-      id: "user-fareed",
-      employee_code: "BRX-EMP-07",
-      name: "N Fareeduddeen",
-      email: "Hafizfareedvlr@gmail.com",
-      password_hash: "$2b$10$f5v3IU.fHn3dCwAdrRJHhuU5HW8c0jNohCg83ybJhz/OoKlKYgv/C",
-      role: "employee",
-      department_id: "dept-tech",
-      manager_id: "user-emad",
-      position: "Team Leader",
-      phone: "8778477488",
-      joining_date: "2026-07-31",
-      status: "active",
-      created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
-    },
-    {
-      id: "user-immanuel",
-      employee_code: "BRX-INT-13",
-      name: "R.Immanuel",
-      email: "sujiimmi@gmail.com",
-      password_hash: "$2b$10$GujYLPPZt1IsJEMNFRD8wuwZYmnZ5nHFxKSbBC3Lo35.RX4yyPnbC",
+      id: "user-1793287370582-karo",
+      employee_code: "BRX-INT-017",
+      name: "SAFFIYA HARMEEN",
+      email: "saffiyaharmeen7@gmail.com",
+      password_hash: "$2b$10$obw8sFQNTel2T/2mHVs1Z.LIzRNLV77vOxb/ZqPuHeGgE6RR/Q9pm",
       role: "intern",
       department_id: "dept-tech",
-      manager_id: "user-emad",
-      position: "Tech Intern",
-      phone: "",
-      joining_date: "2026-08-04",
+      manager_id: null,
+      position: "Frontend intern",
+      phone: "8925073575",
+      joining_date: "2026-10-28",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-12-06 19:49:19"
+    },
+    {
+      id: "user-zafeera",
+      employee_code: "BRX-EMP-05",
+      name: "Zafeera",
+      email: "faisalzafeera@gmail.com",
+      password_hash: "$2b$10$jxUxhnDjotB3UvPCES894.WUzxdcBrXwCAt6mrHYgmU0o8C6DLzpu",
+      role: "employee",
+      department_id: "dept-ops",
+      manager_id: "user-ehsaan",
+      position: "Operations Manager",
+      phone: "8300879846",
+      joining_date: "2026-07-08",
+      status: "active",
+      created_at: "2026-11-20 16:02:08",
+      updated_at: "2026-12-06 19:49:19"
+    },
+    {
+      id: "user-emad",
+      employee_code: "BRX-CTO-04",
+      name: "Mohamed Emad Ur Rahman",
+      email: "emadurrahmank2008@gmail.com",
+      password_hash: "$2b$10$OpBNIx4Gdjm0VpI7LbBlWOxQ8U819IXqfo9qbfsgyvnBy9y3l5Vsu",
+      role: "employee",
+      department_id: "dept-tech",
+      manager_id: "user-admin-master",
+      position: "CTO",
+      phone: "6380559119",
+      joining_date: "2026-09-23",
       status: "active",
       created_at: "2026-11-20 16:02:08",
       updated_at: "2026-11-20 16:02:08"
@@ -72414,36 +72437,20 @@ var buildrex_default = {
       joining_date: "2026-10-02",
       status: "active",
       created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
+      updated_at: "2026-12-06 19:49:19"
     },
     {
-      id: "user-sahil",
-      employee_code: "BRX-EMP-10",
-      name: "Sahil",
-      email: "sahilsyed612@gmail.com",
-      password_hash: "$2b$10$oYuXu0.0J9EGuyckOulGeOkOu8XmnNz1km.fdwKoe7Lvp1z9KexfG",
-      role: "employee",
-      department_id: "dept-hack",
-      manager_id: "user-ehsaan",
-      position: "Hackathon Department Team Lead",
-      phone: "8754678240",
-      joining_date: "2026-09-07",
-      status: "active",
-      created_at: "2026-11-20 16:02:08",
-      updated_at: "2026-11-20 16:02:08"
-    },
-    {
-      id: "user-sumaiya",
-      employee_code: "BRX-INT-20",
-      name: "Sumaiya J",
-      email: "sumaiyajameelahamed@gmail.com",
-      password_hash: "$2b$10$IU31Z3PXuNLZG0E3cuAOWu.cCT.BIFK2HAChBthztdhWngjmYscpy",
+      id: "user-azeez",
+      employee_code: "BRX-INT-21",
+      name: "Mohammad Azeez.N",
+      email: "azeezmohammed560@gmail.com",
+      password_hash: "$2b$10$rI5muudqJZ3lK06zMVxIKuvD7h27NbIYpd8onaG4grmre.KNtAc2W",
       role: "intern",
-      department_id: "dept-hr",
+      department_id: "dept-media",
       manager_id: "user-ehsaan",
-      position: "HR Intern",
-      phone: "9025920732",
-      joining_date: "2026-09-22",
+      position: "Graphic Designer",
+      phone: "9171313874",
+      joining_date: "2026-09-18",
       status: "active",
       created_at: "2026-11-20 16:02:08",
       updated_at: "2026-11-20 16:02:08"
@@ -72464,46 +72471,202 @@ var buildrex_default = {
       plain_password: "Asma@Brx26",
       password_updated_at: "2026-11-23T16:17:21.000Z",
       created_at: "2026-11-23 16:18:09",
-      updated_at: "2026-11-23 17:48:44"
+      updated_at: "2026-12-06 19:49:19"
     }
   ],
   attendance: [
     {
-      id: "att-1796302747592-dtsm6",
-      user_id: "user-abbas",
-      work_date: "2026-12-03",
-      check_in: "2026-12-03T12:59:07.587Z",
+      id: "att-1796633181605-td6h2",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-12-07",
+      check_in: "2026-12-07T08:46:21.000Z",
       check_out: null,
       total_minutes: 0,
       status: "late",
       notes: "Late arrival (checked in after grace window)",
       ip_address: "127.0.0.1",
-      created_at: "2026-12-03T12:59:07.587Z",
-      updated_at: "2026-12-03T12:59:07.587Z"
+      created_at: "2026-12-07T08:46:21.000Z",
+      updated_at: "2026-12-07T08:46:21.000Z"
+    },
+    {
+      id: "att-1796585545533-ywrpk",
+      user_id: "user-sumaiya",
+      work_date: "2026-12-07",
+      check_in: "2026-12-06T19:32:25.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "present",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-06T19:32:25.000Z",
+      updated_at: "2026-12-06T19:32:25.000Z"
+    },
+    {
+      id: "att-1796475888064-awn8h",
+      user_id: "user-maleeha",
+      work_date: "2026-12-05",
+      check_in: "2026-12-05T13:04:48.000Z",
+      check_out: "2026-12-05T21:04:48.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-05T13:04:48.000Z",
+      updated_at: "2026-12-06T10:59:40.000Z"
+    },
+    {
+      id: "att-1796391797958-jbx7e",
+      user_id: "user-abbas",
+      work_date: "2026-12-04",
+      check_in: "2026-12-04T13:43:17.000Z",
+      check_out: "2026-12-04T21:43:17.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T13:43:18.000Z",
+      updated_at: "2026-12-05T02:18:37.000Z"
+    },
+    {
+      id: "att-1796391100107-jpcgw",
+      user_id: "user-maleeha",
+      work_date: "2026-12-04",
+      check_in: "2026-12-04T13:31:40.000Z",
+      check_out: "2026-12-04T21:31:40.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T13:31:40.000Z",
+      updated_at: "2026-12-05T13:04:42.000Z"
+    },
+    {
+      id: "att-1796388157280-u2eal",
+      user_id: "user-sumaiya",
+      work_date: "2026-12-04",
+      check_in: "2026-12-04T12:42:37.000Z",
+      check_out: "2026-12-04T15:07:06.000Z",
+      total_minutes: 144,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T12:42:37.000Z",
+      updated_at: "2026-12-04T15:07:07.000Z"
+    },
+    {
+      id: "att-1796381284343-mt7s5",
+      user_id: "user-mushrath",
+      work_date: "2026-12-04",
+      check_in: "2026-12-04T10:48:04.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T10:48:04.000Z",
+      updated_at: "2026-12-04T10:48:04.000Z"
+    },
+    {
+      id: "att-1796362348235-w99od",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-12-04",
+      check_in: "2026-12-04T05:32:28.000Z",
+      check_out: "2026-12-04T17:30:43.000Z",
+      total_minutes: 718,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T05:32:29.000Z",
+      updated_at: "2026-12-04T17:30:44.000Z"
+    },
+    {
+      id: "att-1796317743653-x6jp9",
+      user_id: "user-aysha",
+      work_date: "2026-12-03",
+      check_in: "2026-12-03T17:09:16.000Z",
+      check_out: null,
+      total_minutes: 0,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T17:09:04.000Z",
+      updated_at: "2026-12-03T17:09:17.000Z"
+    },
+    {
+      id: "att-1796306986467-1nvnm",
+      user_id: "user-mushrath",
+      work_date: "2026-12-03",
+      check_in: "2026-12-03T14:09:46.000Z",
+      check_out: "2026-12-03T22:09:46.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T14:09:46.000Z",
+      updated_at: "2026-12-04T10:48:04.000Z"
+    },
+    {
+      id: "att-1796305295965-nu2fa",
+      user_id: "user-sumaiya",
+      work_date: "2026-12-03",
+      check_in: "2026-12-03T13:42:28.000Z",
+      check_out: "2026-12-03T14:24:19.000Z",
+      total_minutes: 42,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T13:41:36.000Z",
+      updated_at: "2026-12-03T14:24:20.000Z"
+    },
+    {
+      id: "att-1796302747592-dtsm6",
+      user_id: "user-abbas",
+      work_date: "2026-12-03",
+      check_in: "2026-12-03T12:59:07.000Z",
+      check_out: "2026-12-03T20:59:07.000Z",
+      total_minutes: 480,
+      status: "late",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T12:59:06.000Z",
+      updated_at: "2026-12-05T02:18:43.000Z"
+    },
+    {
+      id: "att-1796302738350-o40iq",
+      user_id: "user-1793287370582-karo",
+      work_date: "2026-12-03",
+      check_in: "2026-12-03T12:58:58.000Z",
+      check_out: "2026-12-03T16:53:26.000Z",
+      total_minutes: 234,
+      status: "late",
+      notes: "Late arrival (checked in after grace window)",
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T12:59:09.000Z",
+      updated_at: "2026-12-03T16:53:27.000Z"
     },
     {
       id: "att-1796276268021-q2chm",
       user_id: "user-maleeha",
       work_date: "2026-12-03",
       check_in: "2026-12-03T05:37:48.000Z",
-      check_out: null,
-      total_minutes: 0,
+      check_out: "2026-12-03T13:37:48.000Z",
+      total_minutes: 480,
       status: "present",
+      notes: "Auto-closed shift",
       ip_address: "127.0.0.1",
       created_at: "2026-12-03T05:38:39.000Z",
-      updated_at: "2026-12-03T05:38:39.000Z"
+      updated_at: "2026-12-04T13:31:46.000Z"
     },
     {
       id: "att-1796273486028-uvdoz",
       user_id: "user-1795450641863-16h8",
       work_date: "2026-12-03",
       check_in: "2026-12-03T04:51:26.000Z",
-      check_out: null,
-      total_minutes: 0,
+      check_out: "2026-12-03T18:13:35.000Z",
+      total_minutes: 802,
       status: "present",
       ip_address: "127.0.0.1",
       created_at: "2026-12-03T04:51:34.000Z",
-      updated_at: "2026-12-03T04:51:34.000Z"
+      updated_at: "2026-12-03T18:14:27.000Z"
     },
     {
       id: "att-1796228377601-2gsa4",
@@ -72516,20 +72679,20 @@ var buildrex_default = {
       notes: "Late arrival (checked in after grace window); Auto-closed shift",
       ip_address: "127.0.0.1",
       created_at: "2026-12-02T16:19:43.000Z",
-      updated_at: "2026-12-03T12:58:59.151Z"
+      updated_at: "2026-12-03T13:00:53.000Z"
     },
     {
       id: "att-1796208935478-f15ca",
       user_id: "user-mushrath",
       work_date: "2026-12-02",
       check_in: "2026-12-02T10:55:35.000Z",
-      check_out: null,
-      total_minutes: 0,
+      check_out: "2026-12-02T18:55:35.000Z",
+      total_minutes: 480,
       status: "late",
-      notes: "Late arrival (checked in after grace window)",
+      notes: "Late arrival (checked in after grace window); Auto-closed shift",
       ip_address: "127.0.0.1",
       created_at: "2026-12-02T10:55:40.000Z",
-      updated_at: "2026-12-02T10:55:40.000Z"
+      updated_at: "2026-12-03T14:09:42.000Z"
     },
     {
       id: "att-1796206854329-ehnhj",
@@ -72575,12 +72738,13 @@ var buildrex_default = {
       user_id: "user-sumaiya",
       work_date: "2026-12-02",
       check_in: "2026-12-02T05:43:12.000Z",
-      check_out: null,
-      total_minutes: 0,
+      check_out: "2026-12-02T13:43:12.000Z",
+      total_minutes: 480,
       status: "present",
+      notes: "Auto-closed shift",
       ip_address: "127.0.0.1",
       created_at: "2026-12-02T05:43:12.000Z",
-      updated_at: "2026-12-02T05:43:12.000Z"
+      updated_at: "2026-12-03T13:41:33.000Z"
     },
     {
       id: "att-1796189999024-9r461",
@@ -73111,19 +73275,6 @@ var buildrex_default = {
       updated_at: "2026-11-23T17:39:42.000Z"
     },
     {
-      id: "att-1795442000398-1m78b",
-      user_id: "user-afra",
-      work_date: "2026-11-23",
-      check_in: "2026-11-23T13:53:20.000Z",
-      check_out: "2026-11-23T15:06:18.000Z",
-      total_minutes: 73,
-      status: "late",
-      notes: "Late arrival (checked in after grace window)",
-      ip_address: "127.0.0.1",
-      created_at: "2026-11-23T15:28:42.000Z",
-      updated_at: "2026-11-23T15:28:42.000Z"
-    },
-    {
       id: "att-1795440940402-q5goo",
       user_id: "user-maleeha",
       work_date: "2026-11-23",
@@ -73242,6 +73393,78 @@ var buildrex_default = {
     }
   ],
   work_updates: [
+    {
+      id: "wu-1796405063054-pvfja",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-12-04",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-12-04T17:24:23.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-12-04T17:24:25.000Z",
+      updated_at: "2026-12-04T17:24:25.000Z"
+    },
+    {
+      id: "wu-1796396818741-jrwuj",
+      user_id: "user-sumaiya",
+      work_date: "2026-12-04",
+      tasks_completed: "- marked attendance\n- reached out to an applicant regarding the Hiring process",
+      project_details: "General Operations & Tasks",
+      accomplishments: "- marked attendance\n- reached out to an applicant regarding the Hiring process",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-12-04T15:08:06.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-12-04T15:06:59.000Z",
+      updated_at: "2026-12-04T15:08:07.000Z"
+    },
+    {
+      id: "wu-1796321609864-3jw7h",
+      user_id: "user-1795450641863-16h8",
+      work_date: "2026-12-03",
+      tasks_completed: "Collected EOD",
+      project_details: "EOD Reporting",
+      accomplishments: "Collected EOD",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-12-03T18:13:29.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-12-03T18:13:30.000Z",
+      updated_at: "2026-12-03T18:13:30.000Z"
+    },
+    {
+      id: "wu-1796305342933-a744j",
+      user_id: "user-sumaiya",
+      work_date: "2026-12-03",
+      tasks_completed: "- Marked attendance\n- submitted inactive members record to the HR head",
+      project_details: "Hr operations",
+      accomplishments: "- Marked attendance\n- submitted inactive members record to the HR head",
+      blockers: "",
+      next_day_plan: "",
+      hours_spent: 8,
+      status: "submitted",
+      submitted_at: "2026-12-03T13:42:22.000Z",
+      reviewed_by: null,
+      review_comment: null,
+      reviewed_at: null,
+      created_at: "2026-12-03T13:42:23.000Z",
+      updated_at: "2026-12-03T13:42:23.000Z"
+    },
     {
       id: "wu-1796232632659-7g7u4",
       user_id: "user-1795450641863-16h8",
@@ -73787,20 +74010,6 @@ var buildrex_default = {
       created_at: "2026-11-20T16:02:12.000Z"
     },
     {
-      id: "leave-2",
-      user_id: "user-sahil",
-      leave_type: "casual",
-      start_date: "2026-10-25",
-      end_date: "2026-10-26",
-      days_count: 2,
-      reason: "Family function",
-      status: "approved",
-      reviewed_by: "user-ehsaan",
-      review_comment: "Approved. Please ensure hackathon tasks are delegated.",
-      reviewed_at: "2026-10-21T18:05:35.000Z",
-      created_at: "2026-11-20T16:02:12.000Z"
-    },
-    {
       id: "leave-3",
       user_id: "user-abbas",
       leave_type: "casual",
@@ -73861,14 +74070,64 @@ var buildrex_default = {
   ],
   notifications: [
     {
-      id: "notif-1796302748117-7ngx",
+      id: "notif-1796405446464-u2j4",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Asma sakeena checked out. Recorded duration: 12.0 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-04T17:33:28.000Z"
+    },
+    {
+      id: "notif-1796405065774-anno",
+      user_id: "user-admin-master",
+      title: "Daily Work Update Submitted",
+      message: "Asma sakeena submitted daily work report for 2026-12-04.",
+      type: "info",
+      read_at: null,
+      link: "/admin/work-updates",
+      created_at: "2026-12-04T17:24:46.000Z"
+    },
+    {
+      id: "notif-1796362349154-hzbv",
       user_id: "user-admin-master",
       title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-12-03 (Late Arrival).",
+      message: "Asma sakeena checked in for 2026-12-04 (Late Arrival).",
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-12-03T12:59:08.117Z"
+      created_at: "2026-12-04T05:32:55.000Z"
+    },
+    {
+      id: "notif-1796321616950-r3qb",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Asma sakeena checked out. Recorded duration: 13.4 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T18:15:07.000Z"
+    },
+    {
+      id: "notif-1796305296146-d3z8",
+      user_id: "user-ehsaan",
+      title: "Attendance Clock-In",
+      message: "Sumaiya J checked in for 2026-12-03 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T13:42:15.000Z"
+    },
+    {
+      id: "notif-1796305296144-k2g6",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Sumaiya J checked in for 2026-12-03 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T13:42:15.000Z"
     },
     {
       id: "notif-1796302748104-i7a5",
@@ -73878,7 +74137,27 @@ var buildrex_default = {
       type: "warning",
       read_at: null,
       link: "/admin/attendance",
-      created_at: "2026-12-03T12:59:08.104Z"
+      created_at: "2026-12-03T12:59:51.000Z"
+    },
+    {
+      id: "notif-1796302748117-7ngx",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Mohammed Abbas R Y checked in for 2026-12-03 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T12:59:51.000Z"
+    },
+    {
+      id: "notif-1796302738355-b4wq",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "SAFFIYA HARMEEN checked in for 2026-12-03 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-12-03T12:59:25.000Z"
     },
     {
       id: "notif-1796276268030-6avt",
@@ -73921,8 +74200,8 @@ var buildrex_default = {
       created_at: "2026-12-02T14:00:50.000Z"
     },
     {
-      id: "notif-1796203862331-03xu",
-      user_id: "user-emad",
+      id: "notif-1796203862334-xag1",
+      user_id: "user-admin-master",
       title: "Attendance Clock-In",
       message: "Maleeha Affaf checked in for 2026-12-02 (Late Arrival).",
       type: "warning",
@@ -73931,8 +74210,8 @@ var buildrex_default = {
       created_at: "2026-12-02T09:31:28.000Z"
     },
     {
-      id: "notif-1796203862334-xag1",
-      user_id: "user-admin-master",
+      id: "notif-1796203862331-03xu",
+      user_id: "user-emad",
       title: "Attendance Clock-In",
       message: "Maleeha Affaf checked in for 2026-12-02 (Late Arrival).",
       type: "warning",
@@ -74131,8 +74410,8 @@ var buildrex_default = {
       created_at: "2026-11-26T17:53:25.000Z"
     },
     {
-      id: "notif-1795709029044-gy5i",
-      user_id: "user-admin-master",
+      id: "notif-1795709029042-foi3",
+      user_id: "user-emad",
       title: "Attendance Clock-Out",
       message: "Mohammed Abbas R Y checked out. Recorded duration: 2.9 hrs.",
       type: "info",
@@ -74141,8 +74420,8 @@ var buildrex_default = {
       created_at: "2026-11-26T16:04:42.000Z"
     },
     {
-      id: "notif-1795709029042-foi3",
-      user_id: "user-emad",
+      id: "notif-1795709029044-gy5i",
+      user_id: "user-admin-master",
       title: "Attendance Clock-Out",
       message: "Mohammed Abbas R Y checked out. Recorded duration: 2.9 hrs.",
       type: "info",
@@ -74251,16 +74530,6 @@ var buildrex_default = {
       created_at: "2026-11-24T13:51:17.000Z"
     },
     {
-      id: "notif-1795528154744-c0nk",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Sumaiya J checked in for 2026-11-24 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-24T13:50:03.000Z"
-    },
-    {
       id: "notif-1795528154746-0w2d",
       user_id: "user-ehsaan",
       title: "Attendance Clock-In",
@@ -74271,8 +74540,18 @@ var buildrex_default = {
       created_at: "2026-11-24T13:50:03.000Z"
     },
     {
-      id: "notif-1795527248144-ltyo",
-      user_id: "user-emad",
+      id: "notif-1795528154744-c0nk",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-In",
+      message: "Sumaiya J checked in for 2026-11-24 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-24T13:50:03.000Z"
+    },
+    {
+      id: "notif-1795527248149-yfd7",
+      user_id: "user-admin-master",
       title: "Attendance Clock-In",
       message: "Maleeha Affaf checked in for 2026-11-24 (Late Arrival).",
       type: "warning",
@@ -74281,8 +74560,8 @@ var buildrex_default = {
       created_at: "2026-11-24T13:34:31.000Z"
     },
     {
-      id: "notif-1795527248149-yfd7",
-      user_id: "user-admin-master",
+      id: "notif-1795527248144-ltyo",
+      user_id: "user-emad",
       title: "Attendance Clock-In",
       message: "Maleeha Affaf checked in for 2026-11-24 (Late Arrival).",
       type: "warning",
@@ -74301,8 +74580,8 @@ var buildrex_default = {
       created_at: "2026-11-24T09:07:20.000Z"
     },
     {
-      id: "notif-1795455570995-1xgg",
-      user_id: "user-ehsaan",
+      id: "notif-1795455570994-ipg5",
+      user_id: "user-admin-master",
       title: "Attendance Clock-Out",
       message: "Sumaiya J checked out. Recorded duration: 2.7 hrs.",
       type: "info",
@@ -74311,8 +74590,8 @@ var buildrex_default = {
       created_at: "2026-11-23T17:41:33.000Z"
     },
     {
-      id: "notif-1795455570994-ipg5",
-      user_id: "user-admin-master",
+      id: "notif-1795455570995-1xgg",
+      user_id: "user-ehsaan",
       title: "Attendance Clock-Out",
       message: "Sumaiya J checked out. Recorded duration: 2.7 hrs.",
       type: "info",
@@ -74341,8 +74620,8 @@ var buildrex_default = {
       created_at: "2026-11-23T17:39:25.000Z"
     },
     {
-      id: "notif-1795454194074-2jqn",
-      user_id: "user-emad",
+      id: "notif-1795454194075-ou5y",
+      user_id: "user-admin-master",
       title: "Daily Work Update Submitted",
       message: "Maleeha Affaf submitted daily work report for 2026-11-23.",
       type: "info",
@@ -74361,7 +74640,7 @@ var buildrex_default = {
       created_at: "2026-11-23T17:16:42.000Z"
     },
     {
-      id: "notif-1795454194075-ou5y",
+      id: "notif-1795454197532-bxm5",
       user_id: "user-admin-master",
       title: "Daily Work Update Submitted",
       message: "Maleeha Affaf submitted daily work report for 2026-11-23.",
@@ -74371,8 +74650,8 @@ var buildrex_default = {
       created_at: "2026-11-23T17:16:42.000Z"
     },
     {
-      id: "notif-1795454197532-bxm5",
-      user_id: "user-admin-master",
+      id: "notif-1795454194074-2jqn",
+      user_id: "user-emad",
       title: "Daily Work Update Submitted",
       message: "Maleeha Affaf submitted daily work report for 2026-11-23.",
       type: "info",
@@ -74401,8 +74680,8 @@ var buildrex_default = {
       created_at: "2026-11-23T17:16:30.000Z"
     },
     {
-      id: "notif-1795451451805-db1k",
-      user_id: "user-admin-master",
+      id: "notif-1795451451806-dv3u",
+      user_id: "user-emad",
       title: "Attendance Clock-Out",
       message: "Mohammed Abbas R Y checked out. Recorded duration: 3.1 hrs.",
       type: "info",
@@ -74411,8 +74690,8 @@ var buildrex_default = {
       created_at: "2026-11-23T16:38:36.000Z"
     },
     {
-      id: "notif-1795451451806-dv3u",
-      user_id: "user-emad",
+      id: "notif-1795451451805-db1k",
+      user_id: "user-admin-master",
       title: "Attendance Clock-Out",
       message: "Mohammed Abbas R Y checked out. Recorded duration: 3.1 hrs.",
       type: "info",
@@ -74431,11 +74710,11 @@ var buildrex_default = {
       created_at: "2026-11-23T16:19:44.000Z"
     },
     {
-      id: "notif-1795447236708-j61t",
+      id: "notif-1795446378598-z2nk",
       user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Aysha Anam K checked in for 2026-11-23 (Late Arrival).",
-      type: "warning",
+      title: "Attendance Clock-Out",
+      message: "A Afra Fameena checked out. Recorded duration: 1.2 hrs.",
+      type: "info",
       read_at: null,
       link: "/admin/attendance",
       created_at: "2026-11-23T15:29:03.000Z"
@@ -74451,8 +74730,8 @@ var buildrex_default = {
       created_at: "2026-11-23T15:29:03.000Z"
     },
     {
-      id: "notif-1795447236709-dey9",
-      user_id: "user-sahil",
+      id: "notif-1795447236708-j61t",
+      user_id: "user-admin-master",
       title: "Attendance Clock-In",
       message: "Aysha Anam K checked in for 2026-11-23 (Late Arrival).",
       type: "warning",
@@ -74461,18 +74740,8 @@ var buildrex_default = {
       created_at: "2026-11-23T15:29:03.000Z"
     },
     {
-      id: "notif-1795446378598-z2nk",
+      id: "notif-1795445792003-sygv",
       user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "A Afra Fameena checked out. Recorded duration: 1.2 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23T15:29:03.000Z"
-    },
-    {
-      id: "notif-1795445792004-49ib",
-      user_id: "user-ehsaan",
       title: "Attendance Clock-In",
       message: "Sumaiya J checked in for 2026-11-23 (Late Arrival).",
       type: "warning",
@@ -74481,8 +74750,8 @@ var buildrex_default = {
       created_at: "2026-11-23T14:58:49.000Z"
     },
     {
-      id: "notif-1795445792003-sygv",
-      user_id: "user-admin-master",
+      id: "notif-1795445792004-49ib",
+      user_id: "user-ehsaan",
       title: "Attendance Clock-In",
       message: "Sumaiya J checked in for 2026-11-23 (Late Arrival).",
       type: "warning",
@@ -74531,16 +74800,6 @@ var buildrex_default = {
       created_at: "2026-11-23T13:35:54.000Z"
     },
     {
-      id: "notif-1795440810398-j6vr",
-      user_id: "user-emad",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.4 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23T13:33:37.000Z"
-    },
-    {
       id: "notif-1795440810390-dend",
       user_id: "user-admin-master",
       title: "Attendance Clock-Out",
@@ -74551,11 +74810,21 @@ var buildrex_default = {
       created_at: "2026-11-23T13:33:37.000Z"
     },
     {
-      id: "notif-1795440330438-k3yz",
-      user_id: "user-admin-master",
+      id: "notif-1795440810398-j6vr",
+      user_id: "user-emad",
       title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.2 hrs.",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.4 hrs.",
       type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23T13:33:37.000Z"
+    },
+    {
+      id: "notif-1795440366808-l99y",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Mohammed Abbas R Y checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
       read_at: null,
       link: "/admin/attendance",
       created_at: "2026-11-23T13:27:00.000Z"
@@ -74571,11 +74840,11 @@ var buildrex_default = {
       created_at: "2026-11-23T13:27:00.000Z"
     },
     {
-      id: "notif-1795440366808-l99y",
-      user_id: "user-emad",
-      title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-11-23 (Late Arrival).",
-      type: "warning",
+      id: "notif-1795440330438-k3yz",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.2 hrs.",
+      type: "info",
       read_at: null,
       link: "/admin/attendance",
       created_at: "2026-11-23T13:27:00.000Z"
@@ -74589,26 +74858,6 @@ var buildrex_default = {
       read_at: null,
       link: "/admin/attendance",
       created_at: "2026-11-23T13:27:00.000Z"
-    },
-    {
-      id: "notif-1795440344430-4cqm",
-      user_id: "user-admin-master",
-      title: "Attendance Clock-Out",
-      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.3 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23T13:26:00.000Z"
-    },
-    {
-      id: "notif-1795440348942-7zje",
-      user_id: "user-emad",
-      title: "Attendance Clock-In",
-      message: "Mohammed Abbas R Y checked in for 2026-11-23 (Late Arrival).",
-      type: "warning",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-23T13:26:00.000Z"
     },
     {
       id: "notif-1795440348940-hiro",
@@ -74631,6 +74880,26 @@ var buildrex_default = {
       created_at: "2026-11-23T13:26:00.000Z"
     },
     {
+      id: "notif-1795440348942-7zje",
+      user_id: "user-emad",
+      title: "Attendance Clock-In",
+      message: "Mohammed Abbas R Y checked in for 2026-11-23 (Late Arrival).",
+      type: "warning",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23T13:26:00.000Z"
+    },
+    {
+      id: "notif-1795440344430-4cqm",
+      user_id: "user-admin-master",
+      title: "Attendance Clock-Out",
+      message: "Mohammed Abbas R Y checked out. Recorded duration: 69.3 hrs.",
+      type: "info",
+      read_at: null,
+      link: "/admin/attendance",
+      created_at: "2026-11-23T13:26:00.000Z"
+    },
+    {
       id: "notif-1795265286788-98mw",
       user_id: "user-admin-master",
       title: "Attendance Clock-In",
@@ -74641,16 +74910,6 @@ var buildrex_default = {
       created_at: "2026-11-21T12:48:32.000Z"
     },
     {
-      id: "notif-1795247665529-xv95",
-      user_id: "user-sahil",
-      title: "Daily Work Update Submitted",
-      message: "Aysha Anam K submitted daily work report for 2026-11-21.",
-      type: "info",
-      read_at: null,
-      link: "/admin/work-updates",
-      created_at: "2026-11-21T07:55:04.000Z"
-    },
-    {
       id: "notif-1795247665526-hkx6",
       user_id: "user-admin-master",
       title: "Daily Work Update Submitted",
@@ -74659,16 +74918,6 @@ var buildrex_default = {
       read_at: null,
       link: "/admin/work-updates",
       created_at: "2026-11-21T07:55:04.000Z"
-    },
-    {
-      id: "notif-1795247442525-z1e1",
-      user_id: "user-sahil",
-      title: "Attendance Clock-Out",
-      message: "Aysha Anam K checked out. Recorded duration: 0.4 hrs.",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-21T07:51:06.000Z"
     },
     {
       id: "notif-1795247442522-r7dc",
@@ -74683,16 +74932,6 @@ var buildrex_default = {
     {
       id: "notif-1795246109039-j8j2",
       user_id: "user-admin-master",
-      title: "Attendance Clock-In",
-      message: "Aysha Anam K checked in for 2026-11-21 (On Time).",
-      type: "info",
-      read_at: null,
-      link: "/admin/attendance",
-      created_at: "2026-11-21T07:30:01.000Z"
-    },
-    {
-      id: "notif-1795246109042-u3m3",
-      user_id: "user-sahil",
       title: "Attendance Clock-In",
       message: "Aysha Anam K checked in for 2026-11-21 (On Time).",
       type: "info",
@@ -74733,6 +74972,240 @@ var buildrex_default = {
   ],
   audit_logs: [
     {
+      id: "audit-1796586548323-o0uc0",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "DELETE_USER",
+      entity_type: "USER",
+      entity_id: "user-afra",
+      details: {
+        code: "BRX-INT-22",
+        email: "afrafameena1208@gmail.com",
+        name: "A Afra Fameena",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-06T19:49:20.000Z"
+    },
+    {
+      id: "audit-1796585887230-cvcy5",
+      actor_id: "user-sumaiya",
+      actor_name: "Sumaiya J",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-sumaiya",
+      details: {
+        email: "sumaiyajameelahamed@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-06T19:39:07.000Z"
+    },
+    {
+      id: "audit-1796585839221-y95xj",
+      actor_id: "system",
+      actor_name: "Google Sheet Live Sync",
+      action: "GOOGLE_SHEET_LIVE_SYNC",
+      entity_type: "system",
+      entity_id: "google-sheet-live",
+      details: {
+        addedCount: 0,
+        tidbSynced: true,
+        totalMembers: 17,
+        updatedCount: 17
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-06T19:39:07.000Z"
+    },
+    {
+      id: "audit-1796405455742-b88v1",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T17:33:35.000Z"
+    },
+    {
+      id: "audit-1796405446467-l06dg",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796362348235-w99od",
+      details: {
+        check_out: "2026-12-04T17:30:43.960Z",
+        status: "late",
+        total_minutes: 718,
+        work_date: "2026-12-04"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T17:33:35.000Z"
+    },
+    {
+      id: "audit-1796405170965-l5ed2",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
+      details: {
+        email: "asmazehra2046@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T17:30:56.000Z"
+    },
+    {
+      id: "audit-1796405094898-323a3",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T17:30:56.000Z"
+    },
+    {
+      id: "audit-1796405065778-yv8aj",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "WORK_UPDATE_SUBMITTED",
+      entity_type: "WORK_UPDATE",
+      entity_id: "wu-1796405063054-pvfja",
+      details: {
+        status: "submitted",
+        work_date: "2026-12-04"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T17:24:54.000Z"
+    },
+    {
+      id: "audit-1796362806040-nabfw",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
+      details: {
+        email: "asmazehra2046@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T05:41:42.000Z"
+    },
+    {
+      id: "audit-1796362349157-uuol9",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796362348235-w99od",
+      details: {
+        check_in: "2026-12-04T05:32:28.234Z",
+        status: "late",
+        work_date: "2026-12-04"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-04T05:33:01.000Z"
+    },
+    {
+      id: "audit-1796321616953-fpz1c",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "ATTENDANCE_CHECK_OUT",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796273486028-uvdoz",
+      details: {
+        check_out: "2026-12-03T18:13:35.979Z",
+        status: "present",
+        total_minutes: 802,
+        work_date: "2026-12-03"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T18:15:16.000Z"
+    },
+    {
+      id: "audit-1796321573924-kgovo",
+      actor_id: "user-1795450641863-16h8",
+      actor_name: "Asma sakeena",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-1795450641863-16h8",
+      details: {
+        email: "asmazehra2046@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T18:15:16.000Z"
+    },
+    {
+      id: "audit-1796305296149-9syu1",
+      actor_id: "user-sumaiya",
+      actor_name: "Sumaiya J",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796305295965-nu2fa",
+      details: {
+        check_in: "2026-12-03T13:41:35.964Z",
+        status: "late",
+        work_date: "2026-12-03"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T13:42:23.000Z"
+    },
+    {
+      id: "audit-1796305250959-9hznz",
+      actor_id: "user-sumaiya",
+      actor_name: "Sumaiya J",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-sumaiya",
+      details: {
+        email: "sumaiyajameelahamed@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T13:42:23.000Z"
+    },
+    {
+      id: "audit-1796303637635-5erzl",
+      actor_id: "user-abbas",
+      actor_name: "Mohammed Abbas R Y",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-abbas",
+      details: {
+        email: "abbas6618532@gmail.com",
+        role: "intern"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T13:14:00.000Z"
+    },
+    {
+      id: "audit-1796302811396-1eljt",
+      actor_id: "user-admin-master",
+      actor_name: "Buildrex Admin",
+      action: "USER_LOGIN",
+      entity_type: "USER",
+      entity_id: "user-admin-master",
+      details: {
+        email: "adminbrx@gmail.com",
+        role: "admin"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T13:00:19.000Z"
+    },
+    {
       id: "audit-1796302748130-3jpr0",
       actor_id: "user-abbas",
       actor_name: "Mohammed Abbas R Y",
@@ -74740,12 +75213,27 @@ var buildrex_default = {
       entity_type: "ATTENDANCE",
       entity_id: "att-1796302747592-dtsm6",
       details: {
-        work_date: "2026-12-03",
         check_in: "2026-12-03T12:59:07.587Z",
-        status: "late"
+        status: "late",
+        work_date: "2026-12-03"
       },
       ip_address: "127.0.0.1",
-      created_at: "2026-12-03T12:59:08.130Z"
+      created_at: "2026-12-03T12:59:51.000Z"
+    },
+    {
+      id: "audit-1796302738358-oy1h3",
+      actor_id: "user-1793287370582-karo",
+      actor_name: "SAFFIYA HARMEEN",
+      action: "ATTENDANCE_CHECK_IN",
+      entity_type: "ATTENDANCE",
+      entity_id: "att-1796302738350-o40iq",
+      details: {
+        check_in: "2026-12-03T12:58:58.350Z",
+        status: "late",
+        work_date: "2026-12-03"
+      },
+      ip_address: "127.0.0.1",
+      created_at: "2026-12-03T12:59:26.000Z"
     },
     {
       id: "audit-1796276268032-162p3",
@@ -77796,6 +78284,17 @@ var auth_default = router2;
 // server/routes/attendance.ts
 var import_express3 = __toESM(require_express2(), 1);
 var router3 = (0, import_express3.Router)();
+function mergeAttendanceRecord(db, rec) {
+  const idx = db.attendance.findIndex(
+    (a) => a.id === rec.id || a.user_id === rec.user_id && a.work_date === rec.work_date
+  );
+  if (idx >= 0) {
+    db.attendance[idx] = rec;
+    return db.attendance[idx];
+  }
+  db.attendance.unshift(rec);
+  return rec;
+}
 async function persistAttendanceDirect(record) {
   const db = getDb();
   saveDbLocalOnly(db);
@@ -77804,13 +78303,19 @@ async function persistAttendanceDirect(record) {
       console.warn("[TiDB] Direct attendance upsert warning:", err?.message || err);
       return false;
     }),
-    new Promise((resolve) => setTimeout(resolve, 2500))
+    new Promise((resolve) => setTimeout(resolve, 8e3))
   ]);
 }
 router3.post("/check-in", authenticate, async (req, res) => {
   const db = getDb();
   const userId = req.user.id;
   const today = getTodayStr();
+  if (isTiDBConfigured()) {
+    const tidbExisting = await getAttendanceForUserDateFromTiDB(userId, today);
+    if (tidbExisting) {
+      mergeAttendanceRecord(db, tidbExisting);
+    }
+  }
   const existing = db.attendance.find(
     (a) => a.user_id === userId && a.work_date === today
   );
@@ -77877,6 +78382,12 @@ router3.post("/check-out", authenticate, async (req, res) => {
   const db = getDb();
   const userId = req.user.id;
   const today = getTodayStr();
+  if (isTiDBConfigured()) {
+    const tidbToday = await getAttendanceForUserDateFromTiDB(userId, today);
+    if (tidbToday) {
+      mergeAttendanceRecord(db, tidbToday);
+    }
+  }
   let record = db.attendance.find(
     (a) => a.user_id === userId && a.work_date === today
   );
@@ -77941,6 +78452,22 @@ router3.get("/today", authenticate, async (req, res) => {
   const db = getDb();
   const userId = req.user.id;
   const today = getTodayStr();
+  let tidbToday = void 0;
+  if (isTiDBConfigured()) {
+    const [todayRow, openPastRows] = await Promise.all([
+      getAttendanceForUserDateFromTiDB(userId, today),
+      getOpenPastAttendanceFromTiDB(userId, today)
+    ]);
+    tidbToday = todayRow;
+    if (openPastRows && openPastRows.length > 0) {
+      openPastRows.forEach((row) => mergeAttendanceRecord(db, row));
+    }
+    if (tidbToday) {
+      mergeAttendanceRecord(db, tidbToday);
+    } else if (tidbToday === null) {
+      db.attendance = db.attendance.filter((a) => !(a.user_id === userId && a.work_date === today));
+    }
+  }
   const danglingPastRecords = db.attendance.filter(
     (a) => a.user_id === userId && a.work_date < today && !a.check_out
   );
@@ -77958,14 +78485,12 @@ router3.get("/today", authenticate, async (req, res) => {
         d.notes = (d.notes ? d.notes + "; " : "") + "Auto-closed shift";
       }
       d.updated_at = new Date(nowMs).toISOString();
-      upsertAttendanceInTiDB(d).catch(() => {
+      await upsertAttendanceInTiDB(d).catch(() => {
       });
     }
     saveDbLocalOnly(db);
   }
-  const record = db.attendance.find(
-    (a) => a.user_id === userId && a.work_date === today
-  );
+  const record = tidbToday !== void 0 ? tidbToday : db.attendance.find((a) => a.user_id === userId && a.work_date === today) || null;
   let currentDurationMinutes = 0;
   if (record) {
     if (record.check_out) {
@@ -77985,11 +78510,22 @@ router3.get("/today", authenticate, async (req, res) => {
     status_summary: !record ? "Not Started" : !record.check_out ? "Checked In" : "Checked Out"
   });
 });
-router3.get("/history", authenticate, (req, res) => {
+router3.get("/history", authenticate, async (req, res) => {
   const db = getDb();
   const userId = req.user.id;
   const { start_date, end_date, status, limit, page } = req.query;
-  let records = db.attendance.filter((a) => a.user_id === userId);
+  let records;
+  if (isTiDBConfigured()) {
+    const tidbRecords = await getAttendanceHistoryForUserFromTiDB(userId);
+    if (tidbRecords) {
+      tidbRecords.forEach((r2) => mergeAttendanceRecord(db, r2));
+      records = tidbRecords;
+    } else {
+      records = db.attendance.filter((a) => a.user_id === userId);
+    }
+  } else {
+    records = db.attendance.filter((a) => a.user_id === userId);
+  }
   if (start_date) {
     records = records.filter((a) => a.work_date >= start_date);
   }
@@ -78024,10 +78560,21 @@ router3.get("/history", authenticate, (req, res) => {
     records: paginated
   });
 });
-router3.get(["/admin/attendance", "/admin", "/attendance"], authenticate, requireRole("admin"), (req, res) => {
+router3.get(["/admin/attendance", "/admin", "/attendance"], authenticate, requireRole("admin"), async (req, res) => {
   const db = getDb();
   const { date, start_date, end_date, department_id, role, status, user_id, search, page, limit } = req.query;
-  let records = [...db.attendance];
+  let records;
+  if (isTiDBConfigured()) {
+    const tidbAll = await getAllAttendanceFromTiDB();
+    if (tidbAll) {
+      db.attendance = tidbAll;
+      records = [...tidbAll];
+    } else {
+      records = [...db.attendance];
+    }
+  } else {
+    records = [...db.attendance];
+  }
   if (date && date !== "undefined" && date !== "null") {
     records = records.filter((a) => a.work_date === date);
   }
@@ -78689,9 +79236,15 @@ function sanitizeUser2(u) {
   const { password_hash, ...rest } = u;
   return rest;
 }
-router6.get(["/dashboard-stats", "/dashboard/stats"], authenticate, requireRole("admin"), (req, res) => {
+router6.get(["/dashboard-stats", "/dashboard/stats"], authenticate, requireRole("admin"), async (req, res) => {
   const db = getDb();
   const today = getTodayStr();
+  if (isTiDBConfigured()) {
+    const tidbAttendance = await getAllAttendanceFromTiDB();
+    if (tidbAttendance) {
+      db.attendance = tidbAttendance;
+    }
+  }
   const totalUsers = db.users.filter((u) => u.status === "active");
   const employees = totalUsers.filter((u) => u.role === "employee");
   const interns = totalUsers.filter((u) => u.role === "intern");
@@ -103123,6 +103676,7 @@ var ai_default = router7;
 // server/app.ts
 import_dotenv.default.config();
 var app = (0, import_express8.default)();
+app.set("etag", false);
 app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (origin) {
@@ -103159,7 +103713,12 @@ var dbInitPromise = null;
 function ensureDbInitialized() {
   getDb();
   if (!dbInitPromise) {
-    dbInitPromise = initDatabase().catch((err) => {
+    dbInitPromise = initDatabase().then((res) => {
+      if (res?.engine === "json" && isTiDBConfigured()) {
+        dbInitPromise = null;
+      }
+      return res;
+    }).catch((err) => {
       console.warn("[Database] Background init notice:", err?.message);
       dbInitPromise = null;
       return { engine: "json", message: err?.message };
@@ -103170,6 +103729,9 @@ function ensureDbInitialized() {
 app.use(async (req, res, next) => {
   const isApi = (req.originalUrl || req.url || "").startsWith("/api");
   if (isApi) {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
     try {
       await ensureDbInitialized();
     } catch (err) {

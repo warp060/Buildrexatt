@@ -15,7 +15,7 @@ import {
   syncAllToTiDB,
   runMigrations,
 } from '../db';
-import { verifyConnection, getPool, TiDBConfig } from '../tidb';
+import { verifyConnection, getPool, TiDBConfig, isTiDBConfigured, getAllAttendanceFromTiDB } from '../tidb';
 import { authenticate, requireRole, AuthenticatedRequest } from '../auth';
 import { User, Department, DashboardStats } from '../types';
 import { getMemberPassword } from './googleSheetSync';
@@ -28,9 +28,16 @@ function sanitizeUser(u: any) {
 }
 
 // GET /api/admin/dashboard-stats (and /dashboard/stats)
-router.get(['/dashboard-stats', '/dashboard/stats'], authenticate, requireRole('admin'), (req: AuthenticatedRequest, res: Response): void => {
+router.get(['/dashboard-stats', '/dashboard/stats'], authenticate, requireRole('admin'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const db = getDb();
   const today = getTodayStr();
+
+  if (isTiDBConfigured()) {
+    const tidbAttendance = await getAllAttendanceFromTiDB();
+    if (tidbAttendance) {
+      db.attendance = tidbAttendance;
+    }
+  }
 
   const totalUsers = db.users.filter((u) => u.status === 'active');
   const employees = totalUsers.filter((u) => u.role === 'employee');

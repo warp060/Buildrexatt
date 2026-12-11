@@ -609,19 +609,7 @@ export async function loadAllFromTiDB(): Promise<{
         created_at: r.created_at,
         updated_at: r.updated_at || r.created_at,
       })),
-      attendance: attendanceRows.map((r: any) => ({
-        id: r.id,
-        user_id: r.user_id,
-        work_date: toSqlDate(r.work_date),
-        check_in: toIsoDateTime(r.check_in) || r.check_in,
-        check_out: toIsoDateTime(r.check_out),
-        total_minutes: r.total_minutes || 0,
-        status: r.status,
-        notes: r.notes || undefined,
-        ip_address: r.ip_address || '127.0.0.1',
-        created_at: toIsoDateTime(r.created_at) || r.created_at,
-        updated_at: toIsoDateTime(r.updated_at) || r.updated_at,
-      })),
+      attendance: attendanceRows.map(mapAttendanceRow),
       work_updates: workUpdatesRows.map((r: any) => ({
         id: r.id,
         user_id: r.user_id,
@@ -982,6 +970,115 @@ export async function updateUserPasswordInTiDB(userId: string, newPasswordHash: 
   } catch (err: any) {
     console.error(`[TiDB] ❌ Failed to update password for user ${userId}:`, err.message);
     return false;
+  }
+}
+
+export function mapAttendanceRow(r: any): AttendanceRecord {
+  return {
+    id: r.id,
+    user_id: r.user_id,
+    work_date: toSqlDate(r.work_date),
+    check_in: toIsoDateTime(r.check_in) || r.check_in,
+    check_out: toIsoDateTime(r.check_out),
+    total_minutes: r.total_minutes || 0,
+    status: r.status,
+    notes: r.notes || undefined,
+    ip_address: r.ip_address || '127.0.0.1',
+    created_at: toIsoDateTime(r.created_at) || r.created_at,
+    updated_at: toIsoDateTime(r.updated_at) || r.updated_at,
+  };
+}
+
+/**
+ * Fetch a single user's attendance record for a specific work_date directly from TiDB Cloud.
+ * Returns undefined if TiDB is unreachable so callers can distinguish "no row in TiDB" (null) from "DB offline" (undefined).
+ */
+export async function getAttendanceForUserDateFromTiDB(
+  userId: string,
+  workDate: string
+): Promise<AttendanceRecord | null | undefined> {
+  if (!isTiDBConfigured()) return undefined;
+  if (!isConnected && !(await verifyConnection()).ok) {
+    return undefined;
+  }
+  const p = getPool();
+  try {
+    const [rows] = await p.query<RowDataPacket[]>(
+      'SELECT * FROM attendance WHERE user_id = ? AND work_date = ? LIMIT 1',
+      [userId, toSqlDate(workDate)]
+    );
+    if (!rows || rows.length === 0) return null;
+    return mapAttendanceRow(rows[0]);
+  } catch (err: any) {
+    console.warn('[TiDB] Direct attendance lookup notice:', err.message);
+    return undefined;
+  }
+}
+
+/**
+ * Fetch unclosed attendance rows from previous days directly from TiDB Cloud.
+ */
+export async function getOpenPastAttendanceFromTiDB(
+  userId: string,
+  beforeDate: string
+): Promise<AttendanceRecord[] | undefined> {
+  if (!isTiDBConfigured()) return undefined;
+  if (!isConnected && !(await verifyConnection()).ok) {
+    return undefined;
+  }
+  const p = getPool();
+  try {
+    const [rows] = await p.query<RowDataPacket[]>(
+      'SELECT * FROM attendance WHERE user_id = ? AND work_date < ? AND check_out IS NULL',
+      [userId, toSqlDate(beforeDate)]
+    );
+    return (rows || []).map(mapAttendanceRow);
+  } catch (err: any) {
+    console.warn('[TiDB] Open past attendance lookup notice:', err.message);
+    return undefined;
+  }
+}
+
+/**
+ * Fetch a user's recent attendance rows directly from TiDB Cloud.
+ */
+export async function getAttendanceHistoryForUserFromTiDB(
+  userId: string
+): Promise<AttendanceRecord[] | undefined> {
+  if (!isTiDBConfigured()) return undefined;
+  if (!isConnected && !(await verifyConnection()).ok) {
+    return undefined;
+  }
+  const p = getPool();
+  try {
+    const [rows] = await p.query<RowDataPacket[]>(
+      'SELECT * FROM attendance WHERE user_id = ? ORDER BY work_date DESC, check_in DESC',
+      [userId]
+    );
+    return (rows || []).map(mapAttendanceRow);
+  } catch (err: any) {
+    console.warn('[TiDB] User attendance history lookup notice:', err.message);
+    return undefined;
+  }
+}
+
+/**
+ * Fetch all attendance rows directly from TiDB Cloud (for admin dashboards/tables across lambdas).
+ */
+export async function getAllAttendanceFromTiDB(): Promise<AttendanceRecord[] | undefined> {
+  if (!isTiDBConfigured()) return undefined;
+  if (!isConnected && !(await verifyConnection()).ok) {
+    return undefined;
+  }
+  const p = getPool();
+  try {
+    const [rows] = await p.query<RowDataPacket[]>(
+      'SELECT * FROM attendance ORDER BY work_date DESC, check_in DESC'
+    );
+    return (rows || []).map(mapAttendanceRow);
+  } catch (err: any) {
+    console.warn('[TiDB] All attendance lookup notice:', err.message);
+    return undefined;
   }
 }
 

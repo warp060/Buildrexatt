@@ -175,7 +175,7 @@ async function runSerializedTiDBSync(data: DatabaseSchema): Promise<void> {
     if (pendingSyncData) {
       const nextData = pendingSyncData;
       pendingSyncData = null;
-      runSerializedTiDBSync(nextData).catch(() => {});
+      runSerializedTiDBSync(nextData).catch(() => { });
     }
   }
 }
@@ -226,7 +226,7 @@ export async function initDatabase(): Promise<{ engine: 'tidb' | 'json'; message
       if (tidbData.users && tidbData.users.length > 0) {
         // Strip out any legacy auto-generated fake work updates
         tidbData.work_updates = (tidbData.work_updates || []).filter((w) => !w.id.startsWith('wu-user-'));
-        
+
         // Ensure Abbas's Nov 17-19 approved leave exists
         if (!tidbData.leave_requests.some((l) => l.user_id === 'user-abbas' && l.start_date === '2026-11-17')) {
           tidbData.leave_requests.push({
@@ -256,13 +256,13 @@ export async function initDatabase(): Promise<{ engine: 'tidb' | 'json'; message
         // Background cleanup in TiDB Cloud tables
         try {
           const pool = getPool();
-          pool.query("DELETE FROM work_updates WHERE id LIKE 'wu-user-%'").catch(() => {});
-          pool.query("DELETE FROM attendance WHERE user_id = 'user-abbas' AND work_date IN ('2026-11-17', '2026-11-18', '2026-11-19')").catch(() => {});
+          pool.query("DELETE FROM work_updates WHERE id LIKE 'wu-user-%'").catch(() => { });
+          pool.query("DELETE FROM attendance WHERE user_id = 'user-abbas' AND work_date IN ('2026-11-17', '2026-11-18', '2026-11-19')").catch(() => { });
           pool.query(
             `INSERT INTO leave_requests (id, user_id, leave_type, start_date, end_date, days_count, reason, status, reviewed_by, review_comment, reviewed_at, created_at)
              VALUES ('leave-abbas-nov17-19-2026', 'user-abbas', 'casual', '2026-11-17', '2026-11-19', 3, 'Personal leave', 'approved', 'user-admin-master', 'Approved.', '2026-11-17 09:00:00', '2026-11-16 18:00:00')
              ON DUPLICATE KEY UPDATE status = VALUES(status)`
-          ).catch(() => {});
+          ).catch(() => { });
         } catch {
           // Non-blocking
         }

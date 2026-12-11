@@ -12,13 +12,32 @@ import {
 } from '../db';
 import { authenticate, requireRole, AuthenticatedRequest } from '../auth';
 import { AttendanceRecord } from '../types';
-import { upsertAttendanceInTiDB } from '../tidb';
+import {
+  isTiDBConfigured,
+  upsertAttendanceInTiDB,
+  getAttendanceForUserDateFromTiDB,
+  getOpenPastAttendanceFromTiDB,
+  getAttendanceHistoryForUserFromTiDB,
+  getAllAttendanceFromTiDB,
+} from '../tidb';
 
 const router = Router();
 
+function mergeAttendanceRecord(db: ReturnType<typeof getDb>, rec: AttendanceRecord): AttendanceRecord {
+  const idx = db.attendance.findIndex(
+    (a) => a.id === rec.id || (a.user_id === rec.user_id && a.work_date === rec.work_date)
+  );
+  if (idx >= 0) {
+    db.attendance[idx] = rec;
+    return db.attendance[idx];
+  }
+  db.attendance.unshift(rec);
+  return rec;
+}
+
 /**
  * Persist an attendance change locally (<1ms) and sync directly to TiDB Cloud
- * with a bounded timeout so serverless deployments persist reliably without UI lag.
+ * so serverless deployments never lose check-in / check-out state on refresh.
  */
 async function persistAttendanceDirect(record: AttendanceRecord): Promise<void> {
   const db = getDb();
@@ -28,7 +47,7 @@ async function persistAttendanceDirect(record: AttendanceRecord): Promise<void> 
       console.warn('[TiDB] Direct attendance upsert warning:', err?.message || err);
       return false;
     }),
-    new Promise((resolve) => setTimeout(resolve, 2500)),
+    new Promise((resolve) => setTimeout(resolve, 8000)),
   ]);
 }
 
@@ -38,7 +57,14 @@ router.post('/check-in', authenticate, async (req: AuthenticatedRequest, res: Re
   const userId = req.user!.id;
   const today = getTodayStr();
 
-  // 1. Check for existing session today (prevent duplicate check-ins)
+  // 1. Check TiDB + memory for existing session today (prevent duplicate check-ins per day)
+  if (isTiDBConfigured()) {
+    const tidbExisting = await getAttendanceForUserDateFromTiDB(userId, today);
+    if (tidbExisting) {
+      mergeAttendanceRecord(db, tidbExisting);
+    }
+  }
+
   const existing = db.attendance.find(
     (a) => a.user_id === userId && a.work_date === today
   );
@@ -120,7 +146,14 @@ router.post('/check-out', authenticate, async (req: AuthenticatedRequest, res: R
   const userId = req.user!.id;
   const today = getTodayStr();
 
-  // Find active session strictly for today:
+  // Find active session strictly for today (sync from TiDB first so cross-lambda check-out works)
+  if (isTiDBConfigured()) {
+    const tidbToday = await getAttendanceForUserDateFromTiDB(userId, today);
+    if (tidbToday) {
+      mergeAttendanceRecord(db, tidbToday);
+    }
+  }
+
   let record = db.attendance.find(
     (a) => a.user_id === userId && a.work_date === today
   );
@@ -200,6 +233,25 @@ router.get('/today', authenticate, async (req: AuthenticatedRequest, res: Respon
   const userId = req.user!.id;
   const today = getTodayStr();
 
+  // Sync past open sessions & today's attendance directly from TiDB Cloud when configured
+  let tidbToday: AttendanceRecord | null | undefined = undefined;
+  if (isTiDBConfigured()) {
+    const [todayRow, openPastRows] = await Promise.all([
+      getAttendanceForUserDateFromTiDB(userId, today),
+      getOpenPastAttendanceFromTiDB(userId, today),
+    ]);
+    tidbToday = todayRow;
+    if (openPastRows && openPastRows.length > 0) {
+      openPastRows.forEach((row) => mergeAttendanceRecord(db, row));
+    }
+    if (tidbToday) {
+      mergeAttendanceRecord(db, tidbToday);
+    } else if (tidbToday === null) {
+      // TiDB confirmed no record exists for today; clear any stale in-memory entry
+      db.attendance = db.attendance.filter((a) => !(a.user_id === userId && a.work_date === today));
+    }
+  }
+
   // Auto-close any unclosed sessions from previous days so stale check-ins never block today
   const danglingPastRecords = db.attendance.filter(
     (a) => a.user_id === userId && a.work_date < today && !a.check_out
@@ -218,15 +270,15 @@ router.get('/today', authenticate, async (req: AuthenticatedRequest, res: Respon
         d.notes = (d.notes ? d.notes + '; ' : '') + 'Auto-closed shift';
       }
       d.updated_at = new Date(nowMs).toISOString();
-      upsertAttendanceInTiDB(d).catch(() => {});
+      await upsertAttendanceInTiDB(d).catch(() => {});
     }
     saveDbLocalOnly(db);
   }
 
   // Strictly look for today's attendance record
-  const record = db.attendance.find(
-    (a) => a.user_id === userId && a.work_date === today
-  );
+  const record = tidbToday !== undefined
+    ? tidbToday
+    : db.attendance.find((a) => a.user_id === userId && a.work_date === today) || null;
 
   // Compute live duration if currently checked in
   let currentDurationMinutes = 0;
@@ -255,12 +307,23 @@ router.get('/today', authenticate, async (req: AuthenticatedRequest, res: Respon
 });
 
 // GET /api/attendance/history
-router.get('/history', authenticate, (req: AuthenticatedRequest, res: Response): void => {
+router.get('/history', authenticate, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const db = getDb();
   const userId = req.user!.id;
   const { start_date, end_date, status, limit, page } = req.query;
 
-  let records = db.attendance.filter((a) => a.user_id === userId);
+  let records: AttendanceRecord[];
+  if (isTiDBConfigured()) {
+    const tidbRecords = await getAttendanceHistoryForUserFromTiDB(userId);
+    if (tidbRecords) {
+      tidbRecords.forEach((r) => mergeAttendanceRecord(db, r));
+      records = tidbRecords;
+    } else {
+      records = db.attendance.filter((a) => a.user_id === userId);
+    }
+  } else {
+    records = db.attendance.filter((a) => a.user_id === userId);
+  }
 
   if (start_date) {
     records = records.filter((a) => a.work_date >= (start_date as string));
@@ -304,11 +367,22 @@ router.get('/history', authenticate, (req: AuthenticatedRequest, res: Response):
 });
 
 // GET /api/admin/attendance and /api/attendance/admin/attendance
-router.get(['/admin/attendance', '/admin', '/attendance'], authenticate, requireRole('admin'), (req: AuthenticatedRequest, res: Response): void => {
+router.get(['/admin/attendance', '/admin', '/attendance'], authenticate, requireRole('admin'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const db = getDb();
   const { date, start_date, end_date, department_id, role, status, user_id, search, page, limit } = req.query;
 
-  let records = [...db.attendance];
+  let records: AttendanceRecord[];
+  if (isTiDBConfigured()) {
+    const tidbAll = await getAllAttendanceFromTiDB();
+    if (tidbAll) {
+      db.attendance = tidbAll;
+      records = [...tidbAll];
+    } else {
+      records = [...db.attendance];
+    }
+  } else {
+    records = [...db.attendance];
+  }
 
   if (date && date !== 'undefined' && date !== 'null') {
     records = records.filter((a) => a.work_date === date);
