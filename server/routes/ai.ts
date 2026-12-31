@@ -1,5 +1,5 @@
 import { Router, Response } from 'express';
-import { authenticate, requireRole, AuthenticatedRequest } from '../auth';
+import { authenticate, requireRole, requireMasterAdmin, AuthenticatedRequest } from '../auth';
 import { getDb, enrichWorkUpdate, getTodayStr } from '../db';
 import {
   getAiStatus,
@@ -20,7 +20,7 @@ router.get('/status', authenticate, (req: AuthenticatedRequest, res: Response): 
 });
 
 // POST /api/ai/set-key (Admin or developer mode)
-router.post('/set-key', authenticate, requireRole('admin'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+router.post('/set-key', authenticate, requireMasterAdmin, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const { apiKey } = req.body;
   if (!apiKey || typeof apiKey !== 'string') {
     res.status(400).json({ success: false, message: 'Valid apiKey string is required.' });

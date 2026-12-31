@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { getDb, saveDb, enrichUser, logAudit } from '../db';
-import { generateToken, authenticate, AuthenticatedRequest } from '../auth';
+import { generateToken, authenticate, AuthenticatedRequest, isCompanyLeader, canAccessAdminPanel } from '../auth';
 import { getMemberPassword } from './googleSheetSync';
 import { updateUserPasswordInTiDB } from '../tidb';
 
@@ -9,7 +9,11 @@ const router = Router();
 
 function sanitizeUser(user: any) {
   const { password_hash, plain_password, ...rest } = user;
-  return rest;
+  return {
+    ...rest,
+    is_leader: isCompanyLeader(user),
+    can_access_admin: canAccessAdminPanel(user),
+  };
 }
 
 // POST /api/auth/login

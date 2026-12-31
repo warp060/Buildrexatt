@@ -16,8 +16,8 @@ interface MobileDockProps {
 }
 
 export const MobileDock: React.FC<MobileDockProps> = ({ currentTab, setCurrentTab }) => {
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const { isAdminMode } = useAuth();
+  const isAdmin = isAdminMode;
 
   const employeeItems = [
     { id: 'dashboard', label: 'Home', icon: LayoutDashboard },

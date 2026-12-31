@@ -210,12 +210,21 @@ export async function performGoogleSheetSync(): Promise<{
       // Check if user exists
       const existingUser = db.users.find((u) => u.email.toLowerCase() === email);
 
+      // Official CALVROK leadership overrides so sheet sync never reverts executive roles
+      const LEADERSHIP_OVERRIDES: Record<string, { name?: string; position: string; role?: 'employee'; deptId?: string }> = {
+        'ehsaanehsaan61@gmail.com': { name: 'G Mohammed Ehsaan', position: 'CEO', role: 'employee', deptId: 'dept-ops' },
+        'affafmaleeha@gmail.com': { name: 'Maleeha Affaf', position: 'CTO', role: 'employee', deptId: 'dept-tech' },
+        'emadurrahmank2008@gmail.com': { position: 'Senior Tech Lead', role: 'employee', deptId: 'dept-tech' },
+      };
+      const override = LEADERSHIP_OVERRIDES[email];
+
       if (existingUser) {
         // Update user profile fields if changed
-        existingUser.name = rawName;
+        existingUser.name = override?.name || rawName;
         existingUser.phone = phone || existingUser.phone;
-        existingUser.position = titleRaw || existingUser.position;
-        existingUser.department_id = deptId || existingUser.department_id;
+        existingUser.position = override?.position || titleRaw || existingUser.position;
+        if (override?.role) existingUser.role = override.role;
+        existingUser.department_id = override?.deptId || deptId || existingUser.department_id;
         existingUser.updated_at = nowIso;
         updatedCount++;
 

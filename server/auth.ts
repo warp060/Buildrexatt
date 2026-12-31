@@ -6,6 +6,24 @@ import { User, UserRole } from './types';
 const JWT_SECRET = process.env.JWT_SECRET || 'buildrex-super-secure-enterprise-jwt-key-2026';
 const TOKEN_EXPIRY = '7d';
 
+const LEADER_EMAIL_ALLOWLIST = new Set([
+  'ehsaanehsaan61@gmail.com',
+  'affafmaleeha@gmail.com',
+]);
+const LEADER_POSITIONS = new Set(['CEO', 'CTO', 'COO']);
+
+export function isCompanyLeader(user?: Partial<User> | null): boolean {
+  if (!user || user.status !== 'active') return false;
+  const email = (user.email || '').toLowerCase().trim();
+  const position = (user.position || '').trim().toUpperCase();
+  return LEADER_EMAIL_ALLOWLIST.has(email) || LEADER_POSITIONS.has(position);
+}
+
+export function canAccessAdminPanel(user?: Partial<User> | null): boolean {
+  if (!user || user.status !== 'active') return false;
+  return user.role === 'admin' || isCompanyLeader(user);
+}
+
 export interface AuthenticatedRequest extends Request {
   user?: User;
 }
@@ -75,7 +93,10 @@ export function requireRole(...allowedRoles: UserRole[]) {
       return;
     }
 
-    if (!allowedRoles.includes(req.user.role)) {
+    const hasDirectRole = allowedRoles.includes(req.user.role);
+    const hasLeaderAdminAccess = allowedRoles.includes('admin') && isCompanyLeader(req.user);
+
+    if (!hasDirectRole && !hasLeaderAdminAccess) {
       res.status(403).json({
         success: false,
         message: `Forbidden. You do not have permissions to access this administrative resource.`,
@@ -85,4 +106,21 @@ export function requireRole(...allowedRoles: UserRole[]) {
 
     next();
   };
+}
+
+export function requireMasterAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!req.user) {
+    res.status(401).json({ success: false, message: 'Unauthorized. Sign in required.' });
+    return;
+  }
+
+  if (req.user.role !== 'admin') {
+    res.status(403).json({
+      success: false,
+      message: 'Forbidden. Only the primary system administrator can perform this action.',
+    });
+    return;
+  }
+
+  next();
 }

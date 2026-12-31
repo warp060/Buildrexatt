@@ -17,6 +17,7 @@ import {
   Shield,
   Briefcase,
   GraduationCap,
+  Crown,
 } from 'lucide-react';
 import { BuildrexLogo } from './BuildrexLogo';
 
@@ -33,8 +34,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isOpenMobile,
   onCloseMobile,
 }) => {
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const { user, isAdminMode, canSwitchPortal, portalMode, setPortalMode } = useAuth();
+  const isAdmin = isAdminMode;
 
   const employeeNavItems = [
     { id: 'dashboard', label: 'Overview', icon: LayoutDashboard, badge: null },
@@ -64,8 +65,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const getRoleIcon = () => {
     if (user?.role === 'admin') return <Shield className="w-3.5 h-3.5 text-purple-600" />;
+    if (user?.is_leader) return <Crown className="w-3.5 h-3.5 text-amber-600" />;
     if (user?.role === 'intern') return <GraduationCap className="w-3.5 h-3.5 text-amber-600" />;
     return <Briefcase className="w-3.5 h-3.5 text-blue-600" />;
+  };
+
+  const handlePortalSwitch = (target: 'member' | 'admin') => {
+    setPortalMode(target);
+    setCurrentTab(target === 'admin' ? 'admin-dashboard' : 'dashboard');
+    onCloseMobile();
   };
 
   const navContent = (
@@ -92,6 +100,48 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <X className="w-5 h-5" />
         </button>
       </div>
+
+      {/* Leader-only Portal Switcher (Desktop & Mobile Drawer) */}
+      {canSwitchPortal && (
+        <div className="px-3 pt-3">
+          <div className="p-2 rounded-xl bg-slate-900 border border-amber-400/35 shadow-sm">
+            <div className="flex items-center justify-between px-1 mb-1.5">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1">
+                <Crown className="w-3 h-3" /> Leader Portal Switch
+              </span>
+              <span className="text-[9px] font-semibold text-slate-400">
+                {user?.position}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-1 bg-slate-950/70 p-0.5 rounded-lg">
+              <button
+                type="button"
+                onClick={() => handlePortalSwitch('member')}
+                className={`py-1.5 px-2 rounded-md text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                  portalMode === 'member'
+                    ? 'bg-emerald-500 text-white shadow-xs'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Clock className="w-3 h-3" />
+                <span>My Work</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePortalSwitch('admin')}
+                className={`py-1.5 px-2 rounded-md text-[10px] font-bold transition-all cursor-pointer flex items-center justify-center gap-1 ${
+                  portalMode === 'admin'
+                    ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-xs'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                <Shield className="w-3 h-3" />
+                <span>Admin</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Navigation Links */}
       <div className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
@@ -173,7 +223,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="flex items-center gap-1 mt-0.5">
               {getRoleIcon()}
               <p className="text-[10px] text-slate-500 truncate capitalize font-medium">
-                {user?.role} · {user?.employee_code}
+                {user?.is_leader && user?.role !== 'admin'
+                  ? `${user.position} · ${isAdmin ? 'Admin' : 'Member'}`
+                  : `${user?.role} · ${user?.employee_code}`}
               </p>
             </div>
           </div>

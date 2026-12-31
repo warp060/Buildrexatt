@@ -9,6 +9,7 @@ import {
 import { api } from '../api';
 import { AttendanceRecord, WorkUpdate, LeaveRequest } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
+import { LeadershipCard } from '../components/LeadershipCard';
 import { formatClockTime, formatTimeHHMM, getElapsedSeconds } from '../utils/time';
 import {
   Clock,
@@ -552,6 +553,9 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ onNavigate
           </div>
         </div>
       </div>
+
+      {/* Company Leadership Roles Showcase */}
+      <LeadershipCard />
     </div>
   );
 };

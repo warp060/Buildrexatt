@@ -4,6 +4,7 @@ import { User, Department, UserRole, UserStatus } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { Modal } from '../components/Modal';
 import { TeamCredentialsModal } from '../components/TeamCredentialsModal';
+import { LeadershipCard } from '../components/LeadershipCard';
 import { Search, UserPlus, Edit2, Key, CheckCircle2, AlertCircle, Shield, GraduationCap, Briefcase, RefreshCw, Copy, Check, ExternalLink, KeyRound, CloudLightning, Users, Trash2 } from 'lucide-react';
 
 import { useToast } from '../context/ToastContext';
@@ -319,6 +320,9 @@ export const AdminUsersView: React.FC = () => {
         </div>
       </div>
 
+      {/* Company Leadership Roles Showcase */}
+      <LeadershipCard />
+
       {/* 22 Team Member Passwords & Direct Access Section Banner */}
       <div className="bg-gradient-to-r from-emerald-50/90 via-teal-50/70 to-emerald-50/90 border border-emerald-200/90 rounded-xl p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
@@ -486,7 +490,7 @@ export const AdminUsersView: React.FC = () => {
                         >
                           Edit
                         </button>
-                        {u.email !== 'adminbrx@gmail.com' && u.id !== currentUser?.id && (
+                        {currentUser?.role === 'admin' && u.email !== 'adminbrx@gmail.com' && u.id !== currentUser?.id && (
                           <button
                             onClick={() => handleOpenDelete(u)}
                             title={`Remove ${u.name}`}
@@ -684,7 +688,7 @@ export const AdminUsersView: React.FC = () => {
 
           <div className="flex items-center justify-between pt-2 border-t border-slate-100">
             <div>
-              {isEditMode && selectedUserId && formEmail !== 'adminbrx@gmail.com' && selectedUserId !== currentUser?.id && (
+              {currentUser?.role === 'admin' && isEditMode && selectedUserId && formEmail !== 'adminbrx@gmail.com' && selectedUserId !== currentUser?.id && (
                 <button
                   type="button"
                   onClick={() => {

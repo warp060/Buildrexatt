@@ -7,7 +7,7 @@ import {
   logAudit,
   createNotification,
 } from '../db';
-import { authenticate, requireRole, AuthenticatedRequest } from '../auth';
+import { authenticate, requireRole, canAccessAdminPanel, AuthenticatedRequest } from '../auth';
 import { WorkUpdate } from '../types';
 import { upsertWorkUpdateInTiDB } from '../tidb';
 
@@ -251,8 +251,8 @@ router.get('/:id', authenticate, (req: AuthenticatedRequest, res: Response): voi
     return;
   }
 
-  // Security check: non-admins can only view their own updates
-  if (req.user!.role !== 'admin' && update.user_id !== req.user!.id) {
+  // Security check: non-admins / non-leaders can only view their own updates
+  if (!canAccessAdminPanel(req.user!) && update.user_id !== req.user!.id) {
     res.status(403).json({ success: false, message: 'Unauthorized to view this work update.' });
     return;
   }

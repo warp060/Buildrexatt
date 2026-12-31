@@ -3,6 +3,7 @@ import { api } from '../api';
 import { DashboardStats, AttendanceRecord, User } from '../types';
 import { StatusBadge } from '../components/StatusBadge';
 import { TeamCredentialsModal } from '../components/TeamCredentialsModal';
+import { LeadershipCard } from '../components/LeadershipCard';
 import { formatClockTime, formatLiveTimer, formatCalendarDayShort, getElapsedSeconds } from '../utils/time';
 import {
   Users,
@@ -608,6 +609,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onNaviga
           </table>
         </div>
       </div>
+
+      <LeadershipCard />
 
       <TeamCredentialsModal
         isOpen={isCredsModalOpen}

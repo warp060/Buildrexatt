@@ -47,7 +47,7 @@ const SECTION_TITLES: Record<string, string> = {
 };
 
 const MainWorkspace: React.FC = () => {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, isAdminMode } = useAuth();
   const [currentTab, setCurrentTab] = useState<string>(() => {
     try {
       return sessionStorage.getItem('buildrex_active_tab') || 'dashboard';
@@ -66,15 +66,15 @@ const MainWorkspace: React.FC = () => {
     }
   };
 
-  // Switch default tab on login / role switch only when stored tab does not match the active role
+  // Switch default tab on login / leader portal switch when stored tab does not match active portal mode
   useEffect(() => {
     if (!user) return;
-    if (user.role === 'admin' && !currentTab.startsWith('admin-')) {
+    if (isAdminMode && !currentTab.startsWith('admin-')) {
       handleSetCurrentTab('admin-dashboard');
-    } else if (user.role !== 'admin' && currentTab.startsWith('admin-')) {
+    } else if (!isAdminMode && currentTab.startsWith('admin-')) {
       handleSetCurrentTab('dashboard');
     }
-  }, [user?.id, user?.role]);
+  }, [user?.id, isAdminMode]);
 
   if (isLoading) {
     return (
@@ -112,8 +112,8 @@ const MainWorkspace: React.FC = () => {
   }
 
   const renderActiveView = () => {
-    // Strict RBAC Guard: non-admin users can never view admin panel tabs
-    if (currentTab.startsWith('admin-') && user.role !== 'admin') {
+    // Strict RBAC Guard: non-admin / non-leader-admin-mode users can never view admin panel tabs
+    if (currentTab.startsWith('admin-') && !isAdminMode) {
       return <EmployeeDashboard onNavigateTab={handleSetCurrentTab} />;
     }
 
@@ -151,7 +151,7 @@ const MainWorkspace: React.FC = () => {
         return <AdminAuditLogsView />;
 
       default:
-        return user.role === 'admin' ? (
+        return isAdminMode ? (
           <AdminDashboardView onNavigateTab={handleSetCurrentTab} />
         ) : (
           <EmployeeDashboard onNavigateTab={handleSetCurrentTab} />

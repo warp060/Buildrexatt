@@ -11,6 +11,8 @@ export interface User {
   name: string;
   email: string;
   role: UserRole;
+  is_leader?: boolean;
+  can_access_admin?: boolean;
   department_id: string | null;
   department_name?: string;
   manager_id: string | null;

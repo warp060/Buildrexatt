@@ -16,7 +16,7 @@ import {
   runMigrations,
 } from '../db';
 import { verifyConnection, getPool, TiDBConfig, isTiDBConfigured, getAllAttendanceFromTiDB } from '../tidb';
-import { authenticate, requireRole, AuthenticatedRequest } from '../auth';
+import { authenticate, requireRole, requireMasterAdmin, isCompanyLeader, canAccessAdminPanel, AuthenticatedRequest } from '../auth';
 import { User, Department, DashboardStats } from '../types';
 import { getMemberPassword } from './googleSheetSync';
 
@@ -24,7 +24,11 @@ const router = Router();
 
 function sanitizeUser(u: any) {
   const { password_hash, ...rest } = u;
-  return rest;
+  return {
+    ...rest,
+    is_leader: isCompanyLeader(u),
+    can_access_admin: canAccessAdminPanel(u),
+  };
 }
 
 // GET /api/admin/dashboard-stats (and /dashboard/stats)
@@ -206,6 +210,11 @@ router.post('/users', authenticate, requireRole('admin'), async (req: Authentica
     return;
   }
 
+  if (req.user!.role !== 'admin' && (role === 'admin' || ['CEO', 'CTO', 'COO'].includes((position || '').trim().toUpperCase()))) {
+    res.status(403).json({ success: false, message: 'Forbidden. Only the primary administrator can create admin or executive leader accounts.' });
+    return;
+  }
+
   const cleanName = name.trim();
   const cleanEmail = email.toLowerCase().trim();
   const db = getDb();
@@ -352,6 +361,24 @@ router.patch('/users/:id', authenticate, requireRole('admin'), async (req: Authe
 
   const { name, role, department_id, manager_id, position, phone, status, joining_date, avatar_url } = req.body;
 
+  // Prevent non-master leaders from modifying the primary system admin or escalating privileges
+  if (req.user!.role !== 'admin') {
+    if (user.email.toLowerCase().trim() === 'adminbrx@gmail.com' || user.role === 'admin') {
+      res.status(403).json({ success: false, message: 'Forbidden. Only the primary administrator can modify admin accounts.' });
+      return;
+    }
+    if (role === 'admin') {
+      res.status(403).json({ success: false, message: 'Forbidden. Only the primary administrator can assign the admin role.' });
+      return;
+    }
+    const nextPos = (position || '').trim().toUpperCase();
+    const curPos = (user.position || '').trim().toUpperCase();
+    if (position && ['CEO', 'CTO', 'COO'].includes(nextPos) && nextPos !== curPos) {
+      res.status(403).json({ success: false, message: 'Forbidden. Only the primary administrator can assign executive leadership roles.' });
+      return;
+    }
+  }
+
   if (name) user.name = name.trim();
   if (role) user.role = role;
   if (department_id !== undefined) user.department_id = department_id || null;
@@ -384,7 +411,7 @@ router.patch('/users/:id', authenticate, requireRole('admin'), async (req: Authe
 });
 
 // DELETE /api/admin/users/:id (Remove member)
-router.delete('/users/:id', authenticate, requireRole('admin'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+router.delete('/users/:id', authenticate, requireMasterAdmin, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const userId = req.params.id;
   const db = getDb();
   const user = db.users.find((u) => u.id === userId);
@@ -434,6 +461,11 @@ router.post('/users/:id/reset-password', authenticate, requireRole('admin'), asy
 
   if (!user) {
     res.status(404).json({ success: false, message: 'User not found.' });
+    return;
+  }
+
+  if (req.user!.role !== 'admin' && (user.role === 'admin' || user.email.toLowerCase().trim() === 'adminbrx@gmail.com')) {
+    res.status(403).json({ success: false, message: 'Forbidden. Only the primary administrator can reset admin passwords.' });
     return;
   }
 
@@ -762,7 +794,7 @@ router.post('/database/test', authenticate, requireRole('admin'), async (req: Au
 });
 
 // POST /api/admin/database/sync
-router.post('/database/sync', authenticate, requireRole('admin'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+router.post('/database/sync', authenticate, requireMasterAdmin, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     const db = getDb();
     const result = await syncAllToTiDB(db);
@@ -785,7 +817,7 @@ router.post('/database/sync', authenticate, requireRole('admin'), async (req: Au
 });
 
 // POST /api/admin/database/migrate
-router.post('/database/migrate', authenticate, requireRole('admin'), async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+router.post('/database/migrate', authenticate, requireMasterAdmin, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   try {
     await runMigrations();
     logAudit(

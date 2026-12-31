@@ -12,6 +12,8 @@ import {
   Clock,
   Sparkles,
   CheckCheck,
+  ArrowLeftRight,
+  Crown,
 } from 'lucide-react';
 import { BuildrexLogo } from './BuildrexLogo';
 import { UserRole, NotificationItem } from '../types';
@@ -23,7 +25,18 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar, currentSectionTitle, onNavigateTab }) => {
-  const { user, logout, notifications, unreadCount, markNotificationRead, markAllNotificationsRead, fetchNotifications } = useAuth();
+  const {
+    user,
+    logout,
+    notifications,
+    unreadCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    fetchNotifications,
+    canSwitchPortal,
+    portalMode,
+    setPortalMode,
+  } = useAuth();
   const { showToast } = useToast();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -97,6 +110,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar, currentSe
         </span>
       );
     }
+    if (user?.is_leader) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 bg-gradient-to-r from-amber-50 to-yellow-50 px-2 py-0.5 rounded-md border border-amber-300">
+          <Crown className="w-3 h-3 text-amber-600" /> {user.position || 'Leader'}
+        </span>
+      );
+    }
     if (role === 'intern') {
       return (
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
@@ -109,6 +129,13 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar, currentSe
         <Briefcase className="w-3 h-3" /> Employee
       </span>
     );
+  };
+
+  const handlePortalSwitch = (target: 'member' | 'admin') => {
+    setPortalMode(target);
+    if (onNavigateTab) {
+      onNavigateTab(target === 'admin' ? 'admin-dashboard' : 'dashboard');
+    }
   };
 
   return (
@@ -162,8 +189,44 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar, currentSe
           </div>
         </div>
 
-        {/* Zone 3: Actions (Theme Selector, Demo Switcher, Notifications, Profile) */}
+        {/* Zone 3: Actions (Theme Selector, Leader Portal Switcher, Notifications, Profile) */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {/* Leader-only Portal Switcher (Member/Intern View <-> Admin Panel) */}
+          {canSwitchPortal && (
+            <div
+              className="hidden md:flex items-center p-0.5 rounded-lg bg-slate-900 border border-amber-400/40 shadow-xs"
+              role="group"
+              aria-label="Leader portal mode switcher"
+            >
+              <button
+                type="button"
+                onClick={() => handlePortalSwitch('member')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                  portalMode === 'member'
+                    ? 'bg-emerald-500 text-white shadow-xs'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+                title="Switch to Member View for Present In/Out & EOD"
+              >
+                <Clock className="w-3 h-3" />
+                <span>My Work</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handlePortalSwitch('admin')}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer flex items-center gap-1 ${
+                  portalMode === 'admin'
+                    ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-xs'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+                title="Switch to Admin Panel for daily team checks"
+              >
+                <Shield className="w-3 h-3" />
+                <span>Admin Panel</span>
+              </button>
+            </div>
+          )}
+
           {/* Active Verified Role Badge (Static RBAC badge) */}
           <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100/90 border border-slate-200/80 text-xs shadow-2xs">
             <span className="text-slate-400 text-[10px] uppercase font-bold tracking-wider">Role:</span>
@@ -309,7 +372,31 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleMobileSidebar, currentSe
                   </div>
                 </div>
 
-                {/* Mobile Demo Switcher inside menu */}
+                {/* Leader-only Portal Switch inside profile menu (great for mobile & quick access) */}
+                {canSwitchPortal && (
+                  <div className="py-2.5 border-t border-slate-100">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-[10px] uppercase font-bold text-amber-700 tracking-wider flex items-center gap-1">
+                        <Crown className="w-3 h-3" /> Leader Switch
+                      </span>
+                      <span className="text-[10px] font-semibold text-slate-500">
+                        {portalMode === 'admin' ? 'Admin Mode' : 'Member Mode'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handlePortalSwitch(portalMode === 'admin' ? 'member' : 'admin');
+                        setShowProfileMenu(false);
+                      }}
+                      className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold rounded-lg bg-slate-900 text-amber-300 hover:bg-slate-800 border border-amber-400/40 transition-colors cursor-pointer"
+                    >
+                      <ArrowLeftRight className="w-3.5 h-3.5" />
+                      {portalMode === 'admin' ? 'Switch to My Work View' : 'Switch to Admin Panel'}
+                    </button>
+                  </div>
+                )}
+
                 {/* Verified Role Information */}
                 <div className="md:hidden py-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
                   <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
