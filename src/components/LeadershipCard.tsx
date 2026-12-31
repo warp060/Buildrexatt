@@ -58,7 +58,7 @@ export const LeadershipCard: React.FC = () => {
             </p>
           </div>
           <span className="self-start sm:self-center rounded-full border border-amber-300/35 bg-amber-400/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-200">
-            CALVROK
+            BUILDREX
           </span>
         </div>
 
